@@ -1,0 +1,2637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BriefReady — Dual-Portal Zero-Assumption Project Brief Platform</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .font-display { font-family: var(--font-display); }
+    .font-mono-code { font-family: var(--font-mono); }
+
+    @keyframes float3d {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(1.5deg); }
+    }
+    @keyframes pulseQuote {
+      0% { box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(29, 78, 216, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(29, 78, 216, 0); }
+    }
+    .icon-3d-float { animation: float3d 4s ease-in-out infinite; }
+    .icon-3d-tile {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+      border-radius: 14px;
+    }
+    .icon-3d-tile:hover {
+      transform: translateY(-3px) scale(1.06);
+      filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.16));
+    }
+
+    /* Glassmorphism Navbars & Compact Sidebars */
+    .glass-nav-light {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+    }
+    .glass-rail-light {
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(226, 232, 240, 0.85);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+    }
+    .glass-nav-dark {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+    }
+    .glass-rail-dark {
+      background: rgba(15, 23, 42, 0.76);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Mini sidebar rail & hover tooltip */
+    .mini-rail {
+      width: 68px;
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mini-rail.expanded {
+      width: 215px;
+    }
+    .mini-rail .rail-label {
+      display: none;
+      white-space: nowrap;
+    }
+    .mini-rail.expanded .rail-label {
+      display: inline;
+    }
+    .rail-btn {
+      position: relative;
+    }
+    .mini-rail:not(.expanded) .rail-btn::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 62px;
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      background: #0F172A;
+      color: #F8FAFC;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 60;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.24);
+    }
+    .mini-rail:not(.expanded) .rail-btn:hover::after {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    .quote-highlight-active {
+      background: #DBEAFE;
+      color: #1E3A8A;
+      border-bottom: 2px solid #1D4ED8;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 600;
+      animation: pulseQuote 1.3s ease-out 2;
+    }
+    .quote-highlight-unclear {
+      background: #FEF3C7;
+      color: #92400E;
+      border-bottom: 2px solid #D97706;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .diff-vague-mark {
+      background: #FEF3C7;
+      color: #92400E;
+      border-bottom: 2px dashed #D97706;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .diff-confirmed-mark {
+      background: #DBEAFE;
+      color: #1E40AF;
+      border-bottom: 2px solid #2563EB;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .theme-login {
+      background: linear-gradient(145deg, #F8FAFC 0%, #EFF6FF 50%, #F0FDF4 100%);
+      color: #0F172A;
+    }
+    .theme-doer {
+      background: radial-gradient(circle at 10% 0%, #E0E7FF 0%, #F7F6F2 38%, #ECFDF5 100%);
+      color: #0F172A;
+    }
+    .theme-giver {
+      background: radial-gradient(circle at 85% 0%, #1E1B4B 0%, #0B1120 45%, #070B14 100%);
+      color: #F8FAFC;
+    }
+    .theme-public {
+      background: linear-gradient(155deg, #F8FAFC 0%, #EFF6FF 45%, #ECFEFF 100%);
+      color: #0F172A;
+    }
+
+    #splash-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 58%, #065F46 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    #splash-loader.hidden-loader {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #analysis-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9990;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    #analysis-loader.active { display: flex; }
+
+    #toast-container {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 9995;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media print {
+      header, aside, button, .no-print { display: none !important; }
+      body { background: #FFFFFF !important; color: #0F172A !important; }
+    }
+  </style>
+</head>
+<body class="theme-login min-h-screen antialiased">
+
+  <!-- LAUNCH LOADING SCREEN -->
+  <div id="splash-loader" aria-live="polite">
+    <div class="flex flex-col items-center text-center px-6 max-w-md">
+      <img src="assets/icons/verified-brief.png" alt="BriefReady 3D Emblem" class="w-20 h-20 rounded-2xl shadow-2xl icon-3d-float mb-5" />
+      <h1 class="text-3xl sm:text-4xl font-bold text-white tracking-tight mb-2">BriefReady</h1>
+      <p id="splash-status" class="text-sm text-blue-100 mb-5">Connecting FastAPI + Gemini Gate &amp; Hosted PostgreSQL...</p>
+      <div class="w-64 h-2 bg-white/20 rounded-full overflow-hidden">
+        <div id="splash-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 15%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HYBRID VERIFICATION LOADING OVERLAY -->
+  <div id="analysis-loader" role="dialog" aria-modal="true" aria-label="Analyzing project request">
+    <div class="bg-white text-slate-900 rounded-3xl p-7 max-w-md w-full mx-4 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-4 mb-5">
+        <img src="assets/icons/vague-flag.png" alt="Scanning" class="w-14 h-14 rounded-2xl icon-3d-float" />
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Running FastAPI + Gemini Audit</h3>
+          <p class="text-xs text-slate-500">Strict JSON Schema behind Quote Verification Gate</p>
+        </div>
+      </div>
+      <div id="analysis-steps" class="space-y-2.5 text-sm">
+        <div class="flex items-center gap-2.5 text-slate-400" data-step="1"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span><span>Scrubbing PII via deterministic regex</span></div>
+        <div class="flex items-center gap-2.5 text-slate-400" data-step="2"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span><span>Calling POST /api/v1/analyze (Gemini Schema)</span></div>
+        <div class="flex items-center gap-2.5 text-slate-400" data-step="3"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span><span>Enforcing programmatic Verbatim Quote Gate</span></div>
+        <div class="flex items-center gap-2.5 text-slate-400" data-step="4"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span><span>Persisting brief &amp; telemetry to PostgreSQL</span></div>
+      </div>
+      <div class="mt-5 w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div id="analysis-bar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 10%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW A: SINGLE PROFESSIONAL LOGIN BOX (PERSISTENT SESSIONS)           -->
+  <!-- ===================================================================== -->
+  <div id="view-login" class="min-h-screen flex flex-col justify-between">
+    <header class="w-full max-w-6xl mx-auto px-5 pt-4">
+      <div class="glass-nav-light rounded-2xl px-5 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img src="assets/logo.png" alt="BriefReady Logo" class="w-9 h-9 rounded-xl shadow-sm bg-white p-0.5 object-contain" />
+          <div>
+            <span class="font-display font-bold text-lg tracking-tight text-slate-900">BriefReady</span>
+            <span class="hidden sm:inline-block ml-2 text-[11px] font-mono-code px-2.5 py-0.5 rounded-full bg-blue-100/90 text-blue-800">Zero-Assumption Scoping</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-slate-600">
+          <span id="login-backend-badge" class="hidden md:inline-flex items-center gap-1.5 font-medium text-emerald-800 bg-emerald-50/90 border border-emerald-200 px-2.5 py-1 rounded-full">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Checking FastAPI &amp; DB...
+          </span>
+          <button id="btn-reset-demo-login" type="button" class="font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-4">Reset DB</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="w-full max-w-md mx-auto px-5 py-8 flex-1 flex flex-col justify-center">
+      <div class="bg-white/85 backdrop-blur-xl rounded-3xl border border-white shadow-xl p-8">
+        <div class="text-center mb-6">
+          <img src="assets/icons/verified-brief.png" alt="BriefReady" class="w-16 h-16 mx-auto rounded-2xl mb-3 shadow-sm object-contain" />
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Sign in to BriefReady</h1>
+          <p class="text-xs text-slate-500 mt-1">Persistent cross-device sessions — opens your Job Doer or Job Giver portal.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 mb-5">
+          <button id="fill-doer-btn" type="button" class="py-2 px-3 rounded-lg text-xs font-semibold bg-white text-blue-800 shadow-sm transition">Job Doer Account</button>
+          <button id="fill-giver-btn" type="button" class="py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Job Giver Account</button>
+        </div>
+
+        <form id="form-unified-login" class="space-y-4">
+          <div>
+            <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1">Account Email</label>
+            <input id="login-email" type="email" value="sanjay@briefready.dev" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50" />
+          </div>
+          <div>
+            <label for="login-pass" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input id="login-pass" type="password" value="builder123" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50" />
+          </div>
+          <p id="login-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 font-medium"></p>
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm shadow-md transition">Sign In to Workspace &rarr;</button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+          <div class="flex justify-between"><span><strong>Job Doer:</strong> sanjay@briefready.dev</span><span class="font-mono-code">builder123</span></div>
+          <div class="flex justify-between"><span><strong>Job Giver:</strong> client@startup.in</span><span class="font-mono-code">client123</span></div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="w-full max-w-6xl mx-auto px-6 py-4 border-t border-slate-200/70 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
+      <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1">
+        <span><strong>Contact:</strong> <a href="tel:+919087444192" class="text-blue-700 font-semibold hover:underline">+91 9087444192</a></span>
+        <span>&middot;</span>
+        <span><strong>Email:</strong> <a href="mailto:contact@briefready.in" class="text-blue-700 font-semibold hover:underline">contact@briefready.in</a></span>
+        <span>&middot;</span>
+        <span class="text-emerald-800 font-medium">All contact details &amp; client briefs are privacy-protected.</span>
+      </div>
+      <div class="flex items-center gap-2.5 text-slate-500">
+        <button type="button" class="social-icon-btn p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition" data-platform="LinkedIn" aria-label="LinkedIn"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg></button>
+        <button type="button" class="social-icon-btn p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition" data-platform="GitHub" aria-label="GitHub"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg></button>
+        <button type="button" class="social-icon-btn p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition" data-platform="X" aria-label="X"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></button>
+        <button type="button" class="social-icon-btn p-1.5 rounded-lg hover:bg-slate-200/70 hover:text-slate-900 transition" data-platform="Instagram" aria-label="Instagram"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg></button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW B: JOB DOER PORTAL — GLASS NAVBAR + COMPACT MINI SIDEBAR (8 PGS) -->
+  <!-- ===================================================================== -->
+  <div id="view-doer" class="hidden min-h-screen flex flex-col">
+    <!-- FLOATING GLASSMORPHISM TOP NAVBAR -->
+    <header class="sticky top-0 z-40 px-4 pt-3 pb-1">
+      <div class="glass-nav-light max-w-7xl mx-auto rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="assets/icons/verified-brief.png" alt="BriefReady" class="w-8 h-8 rounded-lg object-contain shadow-sm" />
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-base text-slate-900">BriefReady</span>
+            <span class="text-[10px] font-mono-code font-semibold px-2 py-0.5 rounded-full bg-blue-600/15 text-blue-800">BUILDER STUDIO</span>
+            <span id="doer-sync-pill" class="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono-code font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live Sync
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="doer-project-selector" aria-label="Active Project" class="text-xs font-semibold text-slate-900 bg-white/80 border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-600"></select>
+          <button id="doer-quick-share-link" type="button" class="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition">Share /b/ Link</button>
+          <button id="doer-quick-pdf" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Export PDF</button>
+          <button id="doer-quick-send-giver" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">Send to Client</button>
+          <button id="btn-logout-doer" type="button" class="px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white border border-slate-200 text-slate-700 text-xs font-semibold transition">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- BODY: COMPACT MINI GLASS SIDEBAR + MAIN CONTENT -->
+    <div class="flex-1 max-w-7xl w-full mx-auto px-4 py-4 flex flex-col md:flex-row gap-5 items-start">
+      <!-- COMPACT MINI ICON RAIL SIDEBAR (8 PAGES) -->
+      <aside id="doer-mini-rail" class="mini-rail glass-rail-light rounded-2xl p-2 flex md:flex-col items-center justify-between gap-1.5 w-full md:w-[68px] overflow-x-auto md:overflow-visible md:sticky md:top-20 shrink-0">
+        <nav class="flex md:flex-col gap-1.5 w-full" aria-label="Job Doer Pages">
+          <button type="button" class="doer-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="dashboard" data-tooltip="Dashboard">
+            <img src="assets/icons/split-workspace.png" alt="Dashboard" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Dashboard</span>
+          </button>
+          <button type="button" class="doer-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="paste" data-tooltip="Paste &amp; Analyze">
+            <img src="assets/icons/editable-brief.png" alt="Paste Studio" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Paste Studio</span>
+          </button>
+          <button type="button" class="doer-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="inbox" data-tooltip="Client Inbox">
+            <img src="assets/icons/quote-bubble.png" alt="Client Inbox" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Client Inbox</span>
+          </button>
+          <button type="button" class="doer-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="audit" data-tooltip="Quote Gate">
+            <img src="assets/icons/vague-flag.png" alt="Quote Gate" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Quote Gate</span>
+          </button>
+          <button type="button" class="doer-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="brief" data-tooltip="Brief &amp; PDF">
+            <img src="assets/icons/verified-brief.png" alt="Brief & Tasks" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Brief &amp; PDF</span>
+          </button>
+          <button type="button" class="doer-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="diff" data-tooltip="Scope Diff">
+            <img src="assets/icons/diff-compare.png" alt="Scope Diff" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Scope Diff</span>
+          </button>
+          <button type="button" class="doer-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="questions" data-tooltip="Questions">
+            <img src="assets/icons/missing-checklist.png" alt="Questions" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Questions</span>
+          </button>
+          <button type="button" class="doer-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="settings" data-tooltip="DB, API &amp; Contact">
+            <img src="assets/icons/ephemeral-lock.png" alt="DB & API" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">DB &amp; API</span>
+          </button>
+        </nav>
+        <button id="toggle-doer-rail" type="button" title="Expand or collapse sidebar" class="hidden md:flex items-center justify-center w-full py-1.5 mt-2 border-t border-slate-200/80 text-xs font-bold text-slate-500 hover:text-blue-700 transition">&harr;</button>
+      </aside>
+
+      <!-- MAIN DOER WORKSPACE -->
+      <main class="flex-1 min-w-0 w-full space-y-6">
+        <!-- DOER PAGE: DASHBOARD -->
+        <section id="doer-page-dashboard" class="doer-page space-y-6">
+          <div class="bg-white/85 backdrop-blur rounded-3xl border border-white shadow-sm p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-6 space-y-3">
+              <span class="inline-block text-[11px] font-mono-code font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">BUILDER WORKSPACE</span>
+              <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">Verify every client requirement before writing code.</h2>
+              <p id="doer-user-label" class="text-xs text-slate-500">Signed in as sanjay@briefready.dev &middot; Team: Sanjay, Harivarshan, Tejaswini</p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button id="dash-cta-paste" type="button" class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold shadow transition">+ Analyze New Request</button>
+                <button id="dash-cta-diff" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold transition">View Scope Diff</button>
+                <button id="dash-cta-inbox" type="button" class="px-4 py-2.5 rounded-xl bg-[#ECEBE6] hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">Open Client Inbox</button>
+              </div>
+            </div>
+            <div class="lg:col-span-6">
+              <img src="assets/hero-ui.png" alt="BriefReady Split-Pane Workspace Visual" class="w-full h-auto rounded-2xl border border-slate-200/80 shadow-md" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/80 flex items-center gap-3">
+              <img src="assets/icons/quote-bubble.png" alt="" class="w-12 h-12 icon-3d-tile" />
+              <div><div id="d-kpi-total" class="text-2xl font-display font-bold text-slate-900">0</div><div class="text-xs text-slate-500">Total Projects</div></div>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/80 flex items-center gap-3">
+              <img src="assets/icons/vague-flag.png" alt="" class="w-12 h-12 icon-3d-tile" />
+              <div><div id="d-kpi-vague" class="text-2xl font-display font-bold text-amber-700">0</div><div class="text-xs text-slate-500">Vague Terms Caught</div></div>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/80 flex items-center gap-3">
+              <img src="assets/icons/verified-brief.png" alt="" class="w-12 h-12 icon-3d-tile" />
+              <div><div id="d-kpi-approved" class="text-2xl font-display font-bold text-emerald-700">0</div><div class="text-xs text-slate-500">Client Approved</div></div>
+            </div>
+            <div class="bg-white/90 rounded-2xl p-4 border border-slate-200/80 flex items-center gap-3">
+              <img src="assets/icons/ephemeral-lock.png" alt="" class="w-12 h-12 icon-3d-tile" />
+              <div><div id="d-kpi-pii" class="text-2xl font-display font-bold text-blue-700">0</div><div class="text-xs text-slate-500">PII Contacts Masked</div></div>
+            </div>
+          </div>
+
+          <div class="bg-white/90 rounded-3xl border border-slate-200/80 p-6">
+            <h3 class="text-base font-bold text-slate-900 mb-3">Recent Verification Activity</h3>
+            <div id="d-activity-log" class="space-y-2 text-xs text-slate-600"></div>
+          </div>
+        </section>
+
+        <!-- DOER PAGE: PASTE STUDIO (FASTAPI + GEMINI STRUCTURED EXTRACTION) -->
+        <section id="doer-page-paste" class="doer-page hidden space-y-5">
+          <div class="bg-white/90 rounded-3xl border border-slate-200/80 p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            <div class="md:col-span-7 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-2xl font-bold text-slate-900">Paste &amp; Analyze Raw Request</h2>
+                <span id="paste-engine-badge" class="text-[10px] font-mono-code font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">POST /api/v1/analyze</span>
+              </div>
+              <p class="text-xs text-slate-500">Handles complex, conversational, multi-paragraph client emails via FastAPI + Gemini Strict JSON Schema behind our PII Scrubber and Verbatim Quote Gate.</p>
+            </div>
+            <div class="md:col-span-5">
+              <img src="assets/workflow-prism.png" alt="Verification Prism Workflow" class="w-full h-auto rounded-2xl border border-slate-100" />
+            </div>
+          </div>
+
+          <div class="bg-white/95 rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="preset-btn text-xs px-3 py-1.5 rounded-full bg-[#ECEBE6] hover:bg-blue-100 text-slate-800 font-medium" data-preset="modern">Sample: "Build a modern website quickly"</button>
+              <button type="button" class="preset-btn text-xs px-3 py-1.5 rounded-full bg-[#ECEBE6] hover:bg-blue-100 text-slate-800 font-medium" data-preset="ecom">Sample: "Simple online store ASAP"</button>
+              <button type="button" class="preset-btn text-xs px-3 py-1.5 rounded-full bg-[#ECEBE6] hover:bg-blue-100 text-slate-800 font-medium" data-preset="email">Sample: Multi-Paragraph Client Email</button>
+              <button type="button" class="preset-btn text-xs px-3 py-1.5 rounded-full bg-[#ECEBE6] hover:bg-blue-100 text-slate-800 font-medium" data-preset="detailed">Sample: Detailed 4-Page Clinic Brief</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="doer-new-title" type="text" placeholder="Project Title (e.g., Studio Portfolio Website)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              <select id="doer-project-type" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="Website">Project Type: Website</option>
+                <option value="Web Application">Project Type: Web Application</option>
+                <option value="E-Commerce Store">Project Type: E-Commerce Store</option>
+                <option value="UI/UX Redesign">Project Type: UI/UX Redesign</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-slate-500 mb-1"><span>Raw Client Message / Multi-Paragraph Email</span><span id="paste-char-count" class="font-mono-code">0 / 10,000</span></div>
+              <textarea id="doer-paste-input" rows="6" maxlength="10000" placeholder="Paste any conversational WhatsApp, Slack, or multi-paragraph client email here..." class="w-full p-4 rounded-2xl border border-slate-300 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input id="ephemeral-toggle" type="checkbox" checked class="w-4 h-4 accent-blue-700 rounded" />
+                <span>Ephemeral Privacy Mode (deterministic regex PII scrubber before Gemini/DB)</span>
+              </label>
+              <button id="btn-run-analyze" type="button" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm shadow transition">Run FastAPI + Quote Gate Audit &rarr;</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- DOER PAGE: CLIENT INBOX -->
+        <section id="doer-page-inbox" class="doer-page hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Client Request Inbox</h2>
+              <p class="text-xs text-slate-500">All requests synced live with PostgreSQL, Job Giver portal, and unique <code>/b/{share_slug}</code> links.</p>
+            </div>
+            <input id="inbox-search" type="search" placeholder="Search projects..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div id="doer-inbox-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- DOER PAGE: SPLIT-PANE QUOTE GATE -->
+        <section id="doer-page-audit" class="doer-page hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-2xl font-bold text-slate-900">Quote Verification Gate</h2>
+                <span id="audit-gate-meta" class="text-[11px] font-mono-code px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800"></span>
+              </div>
+              <p class="text-xs text-slate-500">Click any Confirmed or Unclear card to highlight its verbatim quote in the original text. Unverified claims are downgraded automatically.</p>
+            </div>
+            <div class="flex gap-1.5 text-xs">
+              <button type="button" class="audit-filter px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold" data-filter="all">All</button>
+              <button type="button" class="audit-filter px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 font-semibold" data-filter="Confirmed">Confirmed</button>
+              <button type="button" class="audit-filter px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800 font-semibold" data-filter="Unclear">Unclear</button>
+              <button type="button" class="audit-filter px-3 py-1.5 rounded-lg bg-rose-100 text-rose-800 font-semibold" data-filter="Missing">Missing</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <aside class="lg:col-span-5 bg-white/95 rounded-3xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center gap-2.5 mb-3">
+                <img src="assets/icons/quote-bubble.png" alt="" class="w-10 h-10 rounded-xl" />
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Original Verbatim Wording</h3>
+                  <p class="text-[11px] text-slate-500">Source of truth (PII protected)</p>
+                </div>
+              </div>
+              <div id="ws-original-text" class="text-sm leading-relaxed text-slate-800 bg-[#F7F6F2] p-4 rounded-2xl border border-slate-200 whitespace-pre-wrap"></div>
+              <div id="ws-client-answers-box" class="hidden mt-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950">
+                <div class="font-bold text-emerald-900 mb-1.5">Job Giver's Confirmed Answers</div>
+                <div id="ws-client-answers-list" class="space-y-1.5"></div>
+              </div>
+            </aside>
+            <div id="ws-audit-list" class="lg:col-span-7 space-y-2.5"></div>
+          </div>
+        </section>
+
+        <!-- DOER PAGE: BRIEF, SHARE LINK & PDF EXPORT -->
+        <section id="doer-page-brief" class="doer-page hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Editable Draft Brief &amp; Client-Ready PDF</h2>
+              <p class="text-xs text-slate-500">Confirmed details only—unresolved fields stay marked <strong>To be confirmed</strong>.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-export-pdf-doer" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5">Export Client PDF</button>
+              <button id="btn-copy-share-doer" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold">Copy /b/ Link</button>
+              <button id="btn-preview-public-doer" type="button" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold border border-blue-200">Preview Read-Only</button>
+              <button id="btn-copy-plain" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Copy Text</button>
+              <button id="btn-copy-md" type="button" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold">Copy MD</button>
+              <button id="btn-download-md" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold">Save .md</button>
+            </div>
+          </div>
+
+          <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <img src="assets/icons/copy-export.png" alt="" class="w-10 h-10 rounded-xl" />
+              <div>
+                <div class="text-xs font-bold text-slate-900">Shareable Read-Only Client URL</div>
+                <div id="doer-share-url-display" class="text-xs font-mono-code text-blue-800 break-all"></div>
+              </div>
+            </div>
+            <button id="btn-open-diff-from-brief" type="button" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-blue-200 text-xs font-semibold text-blue-800">Compare Original vs Approved &rarr;</button>
+          </div>
+
+          <div class="bg-white/95 rounded-3xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 mb-4">Structured Brief Fields</h3>
+            <div id="ws-brief-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          </div>
+
+          <div class="bg-white/95 rounded-3xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="text-base font-bold text-slate-900">Confirmed Deliverables Checklist</h3>
+              <form id="form-add-checklist" class="flex gap-2">
+                <input id="input-new-checklist" type="text" placeholder="Add confirmed deliverable..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800">+ Add Item</button>
+              </form>
+            </div>
+            <div id="ws-checklist" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- DOER PAGE: ORIGINAL VS APPROVED DIFF COMPARISON (IMPROVEMENT 3) -->
+        <section id="doer-page-diff" class="doer-page hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <img src="assets/icons/diff-compare.png" alt="" class="w-12 h-12 rounded-2xl" />
+              <div>
+                <h2 class="text-2xl font-bold text-slate-900">Original vs Approved Scope Diff</h2>
+                <p class="text-xs text-slate-500">Audit-ready side-by-side proof showing how the raw vague request evolved into a contract-ready brief.</p>
+              </div>
+            </div>
+            <button id="btn-diff-export-pdf" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow">Download Client-Ready PDF</button>
+          </div>
+          <div id="doer-diff-container" class="space-y-5"></div>
+        </section>
+
+        <!-- DOER PAGE: CLIENT QUESTIONS -->
+        <section id="doer-page-questions" class="doer-page hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Prioritized Client Questions</h2>
+              <p class="text-xs text-slate-500">Edit, toggle, or add clarification questions and push them straight to the Job Giver portal.</p>
+            </div>
+            <button id="btn-send-to-giver" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow">Send Questions to Job Giver &rarr;</button>
+          </div>
+
+          <div class="bg-white/95 rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <form id="form-add-question" class="flex flex-wrap gap-2">
+              <input id="input-new-question" type="text" placeholder="Add a custom clarification question..." class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs" />
+              <select id="select-new-q-priority" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                <option value="High">High Priority</option>
+                <option value="Medium">Medium Priority</option>
+              </select>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800">+ Add Question</button>
+            </form>
+            <div id="ws-questions-list" class="space-y-2.5"></div>
+          </div>
+        </section>
+
+        <!-- DOER PAGE: DATABASE, API & CONTACT -->
+        <section id="doer-page-settings" class="doer-page hidden space-y-6">
+          <div class="bg-white/95 rounded-3xl border border-slate-200 p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div class="md:col-span-7 space-y-2">
+              <h2 class="text-2xl font-bold text-slate-900">PostgreSQL Vault, FastAPI &amp; Protected Contacts</h2>
+              <p class="text-xs text-slate-500">Connected to FastAPI + PostgreSQL (Supabase/Neon ready) with real-time telemetry and JSON backup export.</p>
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button id="btn-export-db-doer" type="button" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold">Download Database (.json)</button>
+                <label class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer">
+                  Import Database (.json)
+                  <input id="input-import-db-doer" type="file" accept=".json" class="hidden" />
+                </label>
+                <button id="btn-reset-db-doer" type="button" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold">Reset Defaults</button>
+              </div>
+            </div>
+            <div class="md:col-span-5">
+              <img src="assets/privacy-vault.png" alt="Protected Database Vault Visual" class="w-full h-auto rounded-2xl border border-slate-100 shadow-sm" />
+            </div>
+          </div>
+
+          <div class="bg-white/95 rounded-3xl border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h3 class="text-base font-bold text-slate-900">FastAPI + Gemini Backend Connection</h3>
+              <span id="settings-api-status" class="text-[11px] font-mono-code px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Checking...</span>
+            </div>
+            <form id="form-api-config" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div class="md:col-span-5">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">FastAPI Base URL</label>
+                <input id="input-api-base" type="text" placeholder="http://localhost:8000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono-code" />
+              </div>
+              <div class="md:col-span-5">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Optional Gemini API Key (session-only override)</label>
+                <input id="input-gemini-key" type="password" placeholder="Uses backend .env GEMINI_API_KEY if blank" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono-code" />
+              </div>
+              <div class="md:col-span-2">
+                <button type="submit" class="w-full px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold">Save &amp; Test</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="bg-white/95 rounded-3xl border border-slate-200 p-6 space-y-3">
+              <h3 class="text-base font-bold text-slate-900">PostgreSQL &amp; Telemetry Metrics</h3>
+              <div id="db-stats-box" class="grid grid-cols-2 gap-3 text-xs bg-[#F7F6F2] p-4 rounded-2xl border border-slate-200"></div>
+            </div>
+            <div class="bg-white/95 rounded-3xl border border-slate-200 p-6 space-y-3">
+              <h3 class="text-base font-bold text-slate-900">Protected Contact &amp; Social Channels</h3>
+              <div class="space-y-1.5 text-xs text-slate-700 bg-[#F7F6F2] p-4 rounded-2xl border border-slate-200">
+                <div><strong>Direct Phone:</strong> <a href="tel:+919087444192" class="text-blue-700 font-semibold hover:underline">+91 9087444192</a></div>
+                <div><strong>Support Email:</strong> <a href="mailto:contact@briefready.in" class="text-blue-700 font-semibold hover:underline">contact@briefready.in</a></div>
+                <div class="text-[11px] text-emerald-800 font-medium pt-1">Contacts are protected — no personal social IDs exposed.</div>
+              </div>
+              <div class="flex items-center gap-2.5 text-slate-600">
+                <button type="button" class="social-icon-btn p-2 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition" data-platform="LinkedIn" aria-label="LinkedIn"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg></button>
+                <button type="button" class="social-icon-btn p-2 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition" data-platform="GitHub" aria-label="GitHub"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg></button>
+                <button type="button" class="social-icon-btn p-2 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition" data-platform="X" aria-label="X"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></button>
+                <button type="button" class="social-icon-btn p-2 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-800 transition" data-platform="Instagram" aria-label="Instagram"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW C: JOB GIVER PORTAL — DARK GLASS NAVBAR + COMPACT SIDEBAR (8 PGS)-->
+  <!-- ===================================================================== -->
+  <div id="view-giver" class="hidden min-h-screen flex flex-col">
+    <!-- FLOATING DARK GLASSMORPHISM TOP NAVBAR -->
+    <header class="sticky top-0 z-40 px-4 pt-3 pb-1">
+      <div class="glass-nav-dark max-w-7xl mx-auto rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="assets/icons/verified-brief.png" alt="BriefReady" class="w-8 h-8 rounded-lg object-contain" />
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-base text-white">BriefReady</span>
+            <span class="text-[10px] font-mono-code font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">CLIENT EXECUTIVE</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="giver-project-selector" aria-label="Selected Project" class="text-xs font-semibold text-white bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+          <button id="giver-quick-share-link" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">Share /b/ Link</button>
+          <button id="giver-quick-pdf" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">Client PDF</button>
+          <button id="giver-quick-export-db" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">Save DB</button>
+          <button id="btn-logout-giver" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- BODY: COMPACT MINI DARK GLASS SIDEBAR + EXECUTIVE CONTENT -->
+    <div class="flex-1 max-w-7xl w-full mx-auto px-4 py-4 flex flex-col md:flex-row gap-5 items-start">
+      <aside id="giver-mini-rail" class="mini-rail glass-rail-dark rounded-2xl p-2 flex md:flex-col items-center justify-between gap-1.5 w-full md:w-[68px] overflow-x-auto md:overflow-visible md:sticky md:top-20 shrink-0">
+        <nav class="flex md:flex-col gap-1.5 w-full" aria-label="Job Giver Pages">
+          <button type="button" class="giver-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="overview" data-tooltip="Overview">
+            <img src="assets/icons/split-workspace.png" alt="Overview" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Overview</span>
+          </button>
+          <button type="button" class="giver-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="new" data-tooltip="Post Request">
+            <img src="assets/icons/quote-bubble.png" alt="Post Request" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Post Request</span>
+          </button>
+          <button type="button" class="giver-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="projects" data-tooltip="My Projects">
+            <img src="assets/icons/deadline-timer.png" alt="My Projects" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">My Projects</span>
+          </button>
+          <button type="button" class="giver-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="clarify" data-tooltip="Clarifications">
+            <img src="assets/icons/missing-checklist.png" alt="Clarifications" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Clarifications</span>
+          </button>
+          <button type="button" class="giver-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="approved" data-tooltip="Approved Brief &amp; PDF">
+            <img src="assets/icons/verified-brief.png" alt="Approved Brief" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Approved Brief</span>
+          </button>
+          <button type="button" class="giver-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="diff" data-tooltip="Scope Diff">
+            <img src="assets/icons/diff-compare.png" alt="Scope Diff" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Scope Diff</span>
+          </button>
+          <button type="button" class="giver-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="transparency" data-tooltip="Scope Audit">
+            <img src="assets/icons/vague-flag.png" alt="Scope Audit" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Scope Audit</span>
+          </button>
+          <button type="button" class="giver-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold transition w-full justify-center md:justify-start" data-page="contact" data-tooltip="Privacy &amp; Contact">
+            <img src="assets/icons/ephemeral-lock.png" alt="Privacy & Contact" class="w-7 h-7 rounded-lg shrink-0" />
+            <span class="rail-label">Contact</span>
+          </button>
+        </nav>
+        <button id="toggle-giver-rail" type="button" title="Expand or collapse sidebar" class="hidden md:flex items-center justify-center w-full py-1.5 mt-2 border-t border-slate-800 text-xs font-bold text-slate-400 hover:text-amber-300 transition">&harr;</button>
+      </aside>
+
+      <!-- MAIN GIVER WORKSPACE -->
+      <main class="flex-1 min-w-0 w-full space-y-6">
+        <!-- GIVER PAGE: OVERVIEW -->
+        <section id="giver-page-overview" class="giver-page space-y-6">
+          <div class="bg-[#131C31]/90 backdrop-blur rounded-3xl border border-slate-700/80 p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-2xl">
+            <div class="lg:col-span-6 space-y-3">
+              <span class="inline-block text-[11px] font-mono-code font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300">CLIENT EXECUTIVE PORTAL</span>
+              <h2 class="text-2xl sm:text-3xl font-bold text-white leading-tight">Approve clear, quote-backed project briefs with zero guesswork.</h2>
+              <p id="giver-user-label" class="text-xs text-slate-400">Signed in as client@startup.in &middot; Protected Account</p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button id="giver-cta-new" type="button" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow">+ Post Project Request</button>
+                <button id="giver-cta-clarify" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Answer Questions</button>
+              </div>
+            </div>
+            <div class="lg:col-span-6">
+              <img src="assets/client-banner.png" alt="Executive Client Brief Preview" class="w-full h-auto rounded-2xl border border-slate-700/70 shadow-xl" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-[#131C31] rounded-2xl p-5 border border-slate-700/80 flex items-center gap-3.5">
+              <img src="assets/icons/quote-bubble.png" alt="" class="w-12 h-12 icon-3d-tile" />
+              <div><div id="g-kpi-total" class="text-2xl font-display font-bold text-white">0</div><div class="text-xs text-slate-400">Requests Submitted</div></div>
+            </div>
+            <div class="bg-[#131C31] rounded-2xl p-5 border border-slate-700/80 flex items-center gap-3.5">
+              <img src="assets/icons/missing-checklist.png" alt="" class="w-12 h-12 icon-3d-tile" />
+              <div><div id="g-kpi-pending" class="text-2xl font-display font-bold text-amber-300">0</div><div class="text-xs text-slate-400">Awaiting Your Answers</div></div>
+            </div>
+            <div class="bg-[#131C31] rounded-2xl p-5 border border-slate-700/80 flex items-center gap-3.5">
+              <img src="assets/icons/verified-brief.png" alt="" class="w-12 h-12 icon-3d-tile" />
+              <div><div id="g-kpi-approved" class="text-2xl font-display font-bold text-emerald-300">0</div><div class="text-xs text-slate-400">Approved Scopes</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- GIVER PAGE: POST NEW REQUEST -->
+        <section id="giver-page-new" class="giver-page hidden space-y-5">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Post a New Project Request</h2>
+            <p class="text-xs text-slate-400">Describe what you need in plain words—FastAPI + Quote Gate audits it and syncs live to the Job Doer.</p>
+          </div>
+          <form id="form-giver-submit" class="bg-[#131C31] rounded-3xl border border-slate-700/80 p-6 space-y-4 shadow-xl">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="giver-req-title" class="block text-xs font-semibold text-slate-300 mb-1">Project Name</label>
+                <input id="giver-req-title" type="text" required placeholder="e.g., Boutique Cafe Website" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              </div>
+              <div>
+                <label for="giver-req-budget" class="block text-xs font-semibold text-slate-300 mb-1">Indicative Budget (Optional, ₹ INR)</label>
+                <input id="giver-req-budget" type="text" placeholder="e.g., ₹30,000 – ₹50,000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              </div>
+            </div>
+            <div>
+              <label for="giver-req-text" class="block text-xs font-semibold text-slate-300 mb-1">Describe Your Project</label>
+              <textarea id="giver-req-text" rows="5" required placeholder="Example: Build a modern website quickly with a clean menu and contact form..." class="w-full p-4 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+            </div>
+            <button type="submit" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow transition">Submit Request to Job Doer &rarr;</button>
+          </form>
+        </section>
+
+        <!-- GIVER PAGE: MY PROJECTS -->
+        <section id="giver-page-projects" class="giver-page hidden space-y-5">
+          <div>
+            <h2 class="text-2xl font-bold text-white">My Submitted Projects</h2>
+            <p class="text-xs text-slate-400">Review status across all your requests, share read-only links, or answer open clarifications.</p>
+          </div>
+          <div id="giver-projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- GIVER PAGE: CLARIFICATIONS -->
+        <section id="giver-page-clarify" class="giver-page hidden space-y-5">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Answer Builder Clarification Questions</h2>
+            <p class="text-xs text-slate-400">Your answers replace "To be confirmed" fields in PostgreSQL and the Job Doer's studio immediately.</p>
+          </div>
+          <div id="giver-clarify-panel" class="bg-[#131C31] rounded-3xl border border-slate-700/80 p-6 shadow-xl"></div>
+        </section>
+
+        <!-- GIVER PAGE: APPROVED BRIEF & PDF -->
+        <section id="giver-page-approved" class="giver-page hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-white">Approved Project Brief &amp; Client PDF</h2>
+              <p class="text-xs text-slate-400">Audit-ready finalized scope with deliverables checklist and sign-off.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-giver-download-pdf" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Download Client PDF</button>
+              <button id="btn-giver-copy-share" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Copy Share Link</button>
+              <button id="btn-giver-download-md" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Download .md</button>
+            </div>
+          </div>
+          <div id="giver-approved-panel" class="bg-[#131C31] rounded-3xl border border-slate-700/80 p-6 space-y-4"></div>
+        </section>
+
+        <!-- GIVER PAGE: SCOPE DIFF (IMPROVEMENT 3) -->
+        <section id="giver-page-diff" class="giver-page hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <img src="assets/icons/diff-compare.png" alt="" class="w-11 h-11 rounded-2xl" />
+              <div>
+                <h2 class="text-2xl font-bold text-white">Original vs Approved Scope Diff</h2>
+                <p class="text-xs text-slate-400">Side-by-side audit trail showing how your initial request evolved into the final approved scope.</p>
+              </div>
+            </div>
+            <button id="btn-giver-diff-pdf" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Download Audit PDF</button>
+          </div>
+          <div id="giver-diff-container" class="space-y-5"></div>
+        </section>
+
+        <!-- GIVER PAGE: SCOPE AUDIT LOG -->
+        <section id="giver-page-transparency" class="giver-page hidden space-y-5">
+          <div class="bg-[#131C31] rounded-3xl border border-slate-700/80 p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            <div class="md:col-span-7">
+              <h2 class="text-2xl font-bold text-white">Zero-Assumption Scope Audit Log</h2>
+              <p class="text-xs text-slate-400 mt-1">Full transparency into every phrase confirmed from your request, vague terms flagged, and missing details caught.</p>
+            </div>
+            <div class="md:col-span-5">
+              <img src="assets/workflow-prism.png" alt="Verification Prism Flow" class="w-full h-auto rounded-2xl bg-white p-2" />
+            </div>
+          </div>
+          <div id="giver-transparency-panel" class="space-y-3"></div>
+        </section>
+
+        <!-- GIVER PAGE: PRIVACY & CONTACT -->
+        <section id="giver-page-contact" class="giver-page hidden space-y-6">
+          <div class="bg-[#131C31] rounded-3xl border border-slate-700/80 p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div class="md:col-span-7 space-y-2">
+              <h2 class="text-2xl font-bold text-white">Privacy Shield &amp; Protected Contacts</h2>
+              <p class="text-xs text-slate-300">Your phone number, email address, and project ideas are strictly protected by Ephemeral PII Masking and never shared publicly.</p>
+              <div class="space-y-1.5 text-xs text-slate-300 pt-2">
+                <div><strong>Direct Phone:</strong> <a href="tel:+919087444192" class="text-amber-300 font-semibold hover:underline">+91 9087444192</a></div>
+                <div><strong>Contact Email:</strong> <a href="mailto:contact@briefready.in" class="text-amber-300 font-semibold hover:underline">contact@briefready.in</a></div>
+              </div>
+              <div class="flex items-center gap-2.5 text-slate-300 pt-2">
+                <button type="button" class="social-icon-btn p-2 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 transition" data-platform="LinkedIn" aria-label="LinkedIn"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg></button>
+                <button type="button" class="social-icon-btn p-2 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 transition" data-platform="GitHub" aria-label="GitHub"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg></button>
+                <button type="button" class="social-icon-btn p-2 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 transition" data-platform="X" aria-label="X"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></button>
+                <button type="button" class="social-icon-btn p-2 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 transition" data-platform="Instagram" aria-label="Instagram"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg></button>
+              </div>
+            </div>
+            <div class="md:col-span-5">
+              <img src="assets/privacy-vault.png" alt="Privacy Vault Shield" class="w-full h-auto rounded-2xl" />
+            </div>
+          </div>
+
+          <div class="bg-[#131C31] rounded-3xl border border-slate-700/80 p-6 space-y-4">
+            <h3 class="text-base font-bold text-white">Send Protected Support Inquiry</h3>
+            <form id="form-giver-support" class="space-y-3">
+              <input id="support-subject" type="text" required placeholder="Subject (e.g., Scope clarification support)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              <textarea id="support-msg" rows="3" required placeholder="Your message to the BriefReady team..." class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"></textarea>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Send Protected Inquiry</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW D: SHAREABLE READ-ONLY BRIEF LINK (/b/{share_slug})              -->
+  <!-- ===================================================================== -->
+  <div id="view-public-brief" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-40 px-4 pt-3 pb-1">
+      <div class="glass-nav-light max-w-5xl mx-auto rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="assets/icons/verified-brief.png" alt="BriefReady" class="w-8 h-8 rounded-lg object-contain" />
+          <div>
+            <span class="font-display font-bold text-base text-slate-900">BriefReady</span>
+            <span id="pub-slug-badge" class="ml-2 text-[11px] font-mono-code font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">/b/shared</span>
+            <span class="ml-1 text-[10px] font-mono-code font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">READ-ONLY CLIENT VIEW</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="pub-btn-pdf" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm">Download Client PDF</button>
+          <button id="pub-btn-copy" type="button" class="px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold">Copy Link</button>
+          <button id="pub-btn-back" type="button" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-semibold">Open Portal</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="public-brief-content" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6"></main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'briefready_db_v3';
+      const SESSION_KEY = 'briefready_session_v3';
+      const API_BASE_KEY = 'briefready_api_base';
+      const GEMINI_KEY_STORE = 'briefready_gemini_key';
+
+      const ACCOUNTS = {
+        'sanjay@briefready.dev': { pass: 'builder123', role: 'doer', name: 'Sanjay (Job Doer)' },
+        'client@startup.in': { pass: 'client123', role: 'giver', name: 'Client (Job Giver)' }
+      };
+
+      const VAGUE_LEXICON = [
+        { term: 'modern', reason: 'Subjective visual style — needs 2–3 reference sites.' },
+        { term: 'quickly', reason: 'Unbounded timeline — needs an exact launch date.' },
+        { term: 'asap', reason: 'Urgency without a hard date causes delivery mismatch.' },
+        { term: 'simple', reason: 'Unclear feature depth — needs explicit page/feature list.' },
+        { term: 'clean', reason: 'Subjective design preference — clarify layout style.' },
+        { term: 'fast', reason: 'Unclear whether delivery speed or page performance.' },
+        { term: 'basic', reason: 'Needs explicit list of must-have features.' },
+        { term: 'nice', reason: 'Subjective quality term — define acceptance criteria.' },
+        { term: 'soon', reason: 'Vague deadline — confirm target calendar date.' },
+        { term: 'affordable', reason: 'Unclear budget ceiling — confirm range in ₹ INR.' }
+      ];
+
+      const PRESETS = {
+        modern: {
+          title: 'Modern Company Website',
+          text: 'Build a modern website quickly for our studio. Contact me at founder@acme.in or +91 9876543210.'
+        },
+        ecom: {
+          title: 'Simple Online Store',
+          text: 'Need a simple online store ASAP with a clean product catalog and Razorpay checkout. Budget around ₹45,000.'
+        },
+        email: {
+          title: 'SaaS Analytics Portal (Email)',
+          text: 'Hi Sanjay,\n\nThanks for hopping on a call! We want to build a clean 6-page web app (Landing, Pricing, Login, Dashboard, Reports, Billing) for our logistics team.\n\nMust-have features:\n- User login and authentication\n- Admin dashboard with exportable reports\n- Razorpay checkout for monthly plans\n\nOur team will provide all brand copy and SVG icons. Target launch is by 15 January 2027, budget is ₹85,000, and completion includes deployment on Vercel. Reach me at ops@fleetpulse.in or +91 9811223344.\n\nBest,\nArjun'
+        },
+        detailed: {
+          title: 'Coimbatore Dental Clinic Site',
+          text: 'Build a 4-page website (Home, Treatments, Doctors, Contact) with an appointment booking form by 20 December 2026. Our team will provide all text, clinic photos, and logo. Budget is ₹35,000 and completion includes domain deployment on Vercel.'
+        }
+      };
+
+      function safeLocalGet(k) {
+        try { return safeLocalGet(k); } catch (_) { return null; }
+      }
+      function safeLocalSet(k, v) {
+        try { safeLocalSet(k, v); } catch (_) {}
+      }
+      function safeLocalRemove(k) {
+        try { safeLocalRemove(k); } catch (_) {}
+      }
+      function safeSessionGet(k) {
+        try { return safeSessionGet(k); } catch (_) { return null; }
+      }
+      function safeSessionSet(k, v) {
+        try { safeSessionSet(k, v); } catch (_) {}
+      }
+
+      function defaultApiBase() {
+        const saved = safeLocalGet(API_BASE_KEY);
+        if (saved && /^https?:\/\//i.test(saved)) return saved.replace(/\/+$/, '');
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          if (window.location.port === '8000') return window.location.origin;
+        }
+        return '';
+      }
+
+      const state = {
+        apiBase: defaultApiBase(),
+        geminiKey: safeSessionGet(GEMINI_KEY_STORE) || '',
+        apiOnline: false,
+        dbMode: 'localStorage',
+        telemetry: { dbBackend: 'Browser Local + Sync', totalRuns: 0, avgLatencyMs: 0, downgradedQuotes: 0, piiRedacted: 0 },
+        db: null,
+        session: null,
+        role: null,
+        email: '',
+        doerPage: 'dashboard',
+        giverPage: 'overview',
+        activeProjectId: null,
+        publicSlug: null,
+        auditFilter: 'all',
+        highlightedQuote: null,
+        highlightedKind: 'Confirmed'
+      };
+
+      // Local analyzer (mirrors FastAPI deterministic + Quote Verification Gate fallback)
+      function localAnalyzeRequest(rawText, ephemeralMode) {
+        const t0 = performance.now();
+        let piiCount = 0;
+        const displayRaw = rawText.trim();
+        let scrubbed = displayRaw;
+
+        if (ephemeralMode) {
+          scrubbed = scrubbed.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, () => {
+            piiCount++;
+            return `[PROTECTED_EMAIL_${piiCount}]`;
+          });
+          scrubbed = scrubbed.replace(/(\+?\d[\d\s-]{8,14}\d)/g, () => {
+            piiCount++;
+            return `[PROTECTED_PHONE_${piiCount}]`;
+          });
+        }
+
+        const sourceForGate = ephemeralMode ? scrubbed : displayRaw;
+        const lower = sourceForGate.toLowerCase();
+        const items = [];
+        let idCounter = 1;
+        let downgradedQuotes = 0;
+
+        function pushItem(status, category, text, quote, reason) {
+          let finalStatus = status;
+          let verified = true;
+          if (status !== 'Missing' && (!quote || !lower.includes(quote.toLowerCase()))) {
+            finalStatus = 'Unclear';
+            verified = false;
+            downgradedQuotes++;
+            reason = (reason ? reason + ' ' : '') + '(Downgraded by Quote Gate)';
+          }
+          items.push({ id: 'item_' + (idCounter++), status: finalStatus, category, text, quote: quote || '', reason: reason || '', verified });
+        }
+
+        const siteMatch = sourceForGate.match(/(build|create|need|design|develop|want)\s+(?:an?\s+)?([a-z0-9-\s]{0,36}?(website|web\s*app(?:lication)?|online\s*store|store|landing\s*page|portal|dashboard|app))/i);
+        if (siteMatch) pushItem('Confirmed', 'Deliverable', 'Core product: ' + siteMatch[2].trim(), siteMatch[0].trim(), 'Explicitly stated deliverable.');
+
+        const pageCountMatch = sourceForGate.match(/(\d+[\s-]*page[s]?(\s*\([^)]+\))?)/i);
+        if (pageCountMatch) pushItem('Confirmed', 'Pages & Scope', 'Page scope: ' + pageCountMatch[1].trim(), pageCountMatch[1].trim(), 'Explicit page count stated.');
+
+        const featureMatches = sourceForGate.match(/(contact form|booking form|appointment booking form|razorpay checkout|stripe checkout|product catalog|admin dashboard|user login|authentication|login|dashboard|payment)/gi);
+        if (featureMatches) {
+          const seen = new Set();
+          featureMatches.forEach((fm) => {
+            if (!seen.has(fm.toLowerCase())) {
+              seen.add(fm.toLowerCase());
+              pushItem('Confirmed', 'Feature', 'Include ' + fm, fm, 'Explicit feature requested.');
+            }
+          });
+        }
+
+        const dateMatch = sourceForGate.match(/((?:by|before|deadline|launch(?:\s+date)?)\s*[:\-]?\s*(?:\d{1,2}\s+[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{1,2}(?:,?\s*\d{4})?))/i);
+        if (dateMatch) pushItem('Confirmed', 'Deadline', 'Target deadline: ' + dateMatch[1].trim(), dateMatch[1].trim(), 'Concrete launch date specified.');
+
+        const contentMatch = sourceForGate.match(/((?:our team|we|client|i)\s+will\s+provide[^.\n]+)/i);
+        if (contentMatch) pushItem('Confirmed', 'Content Ownership', contentMatch[1].trim(), contentMatch[1].trim(), 'Content owner explicitly assigned.');
+
+        const budgetMatch = sourceForGate.match(/(₹\s?[\d,]+(?:\s?[–-]\s?₹?\s?[\d,]+)?|INR\s?[\d,]+)/i);
+        if (budgetMatch) pushItem('Confirmed', 'Budget (INR)', 'Stated budget: ' + budgetMatch[1].trim(), budgetMatch[1].trim(), 'Budget figure stated in request.');
+
+        const dodMatch = sourceForGate.match(/((?:completion|handover|delivery)\s+includes[^.\n]+|(?:deployment|hosted)\s+on\s+[A-Za-z0-9._-]+[^.\n]*)/i);
+        if (dodMatch) pushItem('Confirmed', 'Definition of Done', dodMatch[1].trim(), dodMatch[1].trim(), 'Acceptance criteria explicitly stated.');
+
+        let vagueFound = 0;
+        VAGUE_LEXICON.forEach((entry) => {
+          const m = sourceForGate.match(new RegExp('\\b' + entry.term + '\\b', 'i'));
+          if (m) {
+            vagueFound++;
+            pushItem('Unclear', 'Vague Wording', `Ambiguous term "${m[0]}" needs concrete criteria`, m[0], entry.reason);
+          }
+        });
+
+        if (!pageCountMatch) pushItem('Missing', 'Pages & Scope', 'Number of pages and site map not stated.', '', 'Directly sets build effort & price.');
+        if (!featureMatches) pushItem('Missing', 'Features', 'Interactive features (forms, auth, payments) unstated.', '', 'Prevents mid-sprint scope creep.');
+        if (!contentMatch) pushItem('Missing', 'Content Ownership', 'Owner of final text, logo, and images unstated.', '', 'Common cause of launch delays.');
+        if (!dateMatch) pushItem('Missing', 'Deadline', 'No concrete target launch date provided.', '', 'Required for sprint planning.');
+        if (!dodMatch) pushItem('Missing', 'Definition of Done', 'Hosting, domain setup, and revision rounds unstated.', '', 'Prevents unpaid extra revisions.');
+        if (!budgetMatch) pushItem('Missing', 'Budget (INR)', 'Target budget range in ₹ INR not specified.', '', 'Aligns technical scope with budget.');
+
+        const brief = {
+          overview: siteMatch ? siteMatch[0].trim() : 'To be confirmed',
+          pages: pageCountMatch ? pageCountMatch[1].trim() : 'To be confirmed',
+          features: featureMatches ? Array.from(new Set(featureMatches.map(s => s.trim()))).join(', ') : 'To be confirmed',
+          contentOwner: contentMatch ? contentMatch[1].trim() : 'To be confirmed',
+          deadline: dateMatch ? dateMatch[1].trim() : 'To be confirmed',
+          budget: budgetMatch ? budgetMatch[1].trim() : 'To be confirmed',
+          definitionOfDone: dodMatch ? dodMatch[1].trim() : 'To be confirmed'
+        };
+
+        const checklist = items.filter((it) => it.status === 'Confirmed').map((it, i) => ({ id: 'chk_' + (i + 1), text: it.text, done: false }));
+        if (checklist.length === 0) checklist.push({ id: 'chk_1', text: 'Confirm core deliverable with client before starting', done: false });
+
+        const questions = [];
+        let qIdx = 1;
+        if (!pageCountMatch) questions.push({ id: 'q_' + (qIdx++), priority: 'High', field: 'pages', text: 'How many pages are needed, and what are their names (e.g., Home, About, Contact)?', include: true, answer: '' });
+        if (!featureMatches) questions.push({ id: 'q_' + (qIdx++), priority: 'High', field: 'features', text: 'Which interactive features must work at launch (forms, booking, payments, login)?', include: true, answer: '' });
+        if (!contentMatch) questions.push({ id: 'q_' + (qIdx++), priority: 'High', field: 'contentOwner', text: 'Will you provide all final text, logos, and images, or should we create them?', include: true, answer: '' });
+        if (!dateMatch) questions.push({ id: 'q_' + (qIdx++), priority: 'High', field: 'deadline', text: 'What exact calendar launch date are you targeting?', include: true, answer: '' });
+        if (vagueFound > 0) questions.push({ id: 'q_' + (qIdx++), priority: 'Medium', field: 'overview', text: 'Can you share 2–3 reference websites whose style matches what you envision?', include: true, answer: '' });
+        if (!dodMatch) questions.push({ id: 'q_' + (qIdx++), priority: 'Medium', field: 'definitionOfDone', text: 'Does completion include domain/hosting setup and a fixed number of revision rounds?', include: true, answer: '' });
+        if (!budgetMatch) questions.push({ id: 'q_' + (qIdx++), priority: 'Medium', field: 'budget', text: 'What is your target budget range in INR (₹)?', include: true, answer: '' });
+
+        return {
+          rawText: displayRaw,
+          scrubbedText: scrubbed,
+          items,
+          brief,
+          checklist,
+          questions,
+          meta: {
+            vagueFound,
+            piiCount,
+            ephemeralMode,
+            confirmedCount: items.filter((i) => i.status === 'Confirmed').length,
+            unclearCount: items.filter((i) => i.status === 'Unclear').length,
+            missingCount: items.filter((i) => i.status === 'Missing').length,
+            downgradedQuotes,
+            extractionEngine: 'local-quote-gate-fallback',
+            latencyMs: Math.max(1, Math.round(performance.now() - t0))
+          }
+        };
+      }
+
+      function makeSnapshot(analysis) {
+        return {
+          rawText: analysis.rawText,
+          scrubbedText: analysis.scrubbedText,
+          brief: JSON.parse(JSON.stringify(analysis.brief)),
+          vagueTerms: analysis.items.filter((it) => it.status === 'Unclear' && it.quote).map((it) => it.quote),
+          missingFields: analysis.items.filter((it) => it.status === 'Missing').map((it) => it.category),
+          capturedAt: new Date().toISOString()
+        };
+      }
+
+      function buildDefaultDB() {
+        const a1 = localAnalyzeRequest(PRESETS.modern.text, true);
+        const a2 = localAnalyzeRequest(PRESETS.ecom.text, true);
+        return {
+          version: '3.0',
+          projects: [
+            {
+              id: 'proj_101',
+              shareSlug: 'br-studio01',
+              title: 'Modern Studio Website',
+              type: 'Website',
+              clientEmail: 'client@startup.in',
+              createdAt: 'Today, 08:45 PM',
+              status: 'Questions Sent',
+              clientSignoffName: '',
+              approvedAt: null,
+              analysis: a1,
+              originalSnapshot: makeSnapshot(a1)
+            },
+            {
+              id: 'proj_102',
+              shareSlug: 'br-store02',
+              title: 'Simple Online Store',
+              type: 'E-Commerce Store',
+              clientEmail: 'client@startup.in',
+              createdAt: 'Today, 09:05 PM',
+              status: 'Awaiting Audit',
+              clientSignoffName: '',
+              approvedAt: null,
+              analysis: a2,
+              originalSnapshot: makeSnapshot(a2)
+            }
+          ],
+          logs: [
+            { time: '09:05 PM', msg: 'Job Giver submitted "Simple Online Store" (synced to PostgreSQL).' },
+            { time: '08:50 PM', msg: 'Job Doer ran Quote Gate on "Modern Studio Website" — 2 vague terms flagged, 2 PII contacts masked.' }
+          ]
+        };
+      }
+
+      function normalizeProject(p) {
+        if (!p.shareSlug) p.shareSlug = 'br-' + Math.random().toString(36).slice(2, 8);
+        if (!p.originalSnapshot || !p.originalSnapshot.brief) p.originalSnapshot = makeSnapshot(p.analysis);
+        if (p.clientSignoffName === undefined) p.clientSignoffName = '';
+        return p;
+      }
+
+      function loadDB() {
+        try {
+          const raw = safeLocalGet(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.projects) && parsed.projects.length) {
+              parsed.projects = parsed.projects.map(normalizeProject);
+              return parsed;
+            }
+          }
+        } catch (_) {}
+        return buildDefaultDB();
+      }
+
+      state.db = loadDB();
+      state.activeProjectId = state.db.projects[0].id;
+
+      const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('briefready_sync') : null;
+      if (syncChannel) {
+        syncChannel.onmessage = (ev) => {
+          if (ev.data && ev.data.type === 'DB_UPDATED') {
+            state.db = loadDB();
+            syncProjectSelectors();
+            if (state.role === 'doer') renderDoerActivePage();
+            if (state.role === 'giver') renderGiverActivePage();
+          }
+        };
+      }
+
+      function saveDB() {
+        try {
+          safeLocalSet(STORAGE_KEY, JSON.stringify(state.db));
+          if (syncChannel) syncChannel.postMessage({ type: 'DB_UPDATED' });
+        } catch (_) {}
+      }
+
+      function logEvent(msg) {
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        state.db.logs.unshift({ time: now, msg });
+        if (state.db.logs.length > 25) state.db.logs.pop();
+        saveDB();
+      }
+
+      async function apiFetch(path, options = {}, timeoutMs = 4500) {
+        if (!state.apiBase) throw new Error('OFFLINE_MODE');
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+        if (state.session && state.session.token) headers['Authorization'] = `Bearer ${state.session.token}`;
+        if (state.geminiKey) headers['X-Gemini-Key'] = state.geminiKey;
+        try {
+          const res = await fetch(`${state.apiBase}${path}`, { ...options, headers, signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          clearTimeout(timer);
+          throw err;
+        }
+      }
+
+      async function checkBackendHealth() {
+        try {
+          const h = await apiFetch('/api/v1/health', { method: 'GET' }, 2500);
+          state.apiOnline = true;
+          state.dbMode = h.db_mode || 'sqlite';
+          const badge = document.getElementById('login-backend-badge');
+          if (badge) {
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> FastAPI Live · ${h.gemini_configured ? 'Gemini Ready' : 'Quote Gate Active'} · DB: ${escapeHtml(state.dbMode.toUpperCase())}`;
+          }
+          const setBadge = document.getElementById('settings-api-status');
+          if (setBadge) {
+            setBadge.className = 'text-[11px] font-mono-code px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+            setBadge.textContent = `Connected (${state.dbMode.toUpperCase()}${h.gemini_configured ? ' + Gemini' : ''})`;
+          }
+          await pullFromBackend();
+        } catch (_) {
+          state.apiOnline = false;
+          const badge = document.getElementById('login-backend-badge');
+          if (badge) {
+            badge.className = 'hidden md:inline-flex items-center gap-1.5 font-medium text-amber-800 bg-amber-50/90 border border-amber-200 px-2.5 py-1 rounded-full';
+            badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> Quote Gate Active · Connect FastAPI in Settings';
+          }
+          const setBadge = document.getElementById('settings-api-status');
+          if (setBadge) {
+            setBadge.className = 'text-[11px] font-mono-code px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold';
+            setBadge.textContent = 'Offline Fallback Mode';
+          }
+        }
+      }
+
+      async function pullFromBackend() {
+        if (!state.apiOnline) return;
+        try {
+          const data = await apiFetch('/api/v1/briefs', { method: 'GET' }, 3000);
+          if (data && Array.isArray(data.projects) && data.projects.length) {
+            state.db.projects = data.projects.map(normalizeProject);
+            if (!state.db.projects.some((p) => p.id === state.activeProjectId)) {
+              state.activeProjectId = state.db.projects[0].id;
+            }
+            if (data.telemetry) state.telemetry = data.telemetry;
+            saveDB();
+            syncProjectSelectors();
+            if (state.role === 'doer') renderDoerActivePage();
+            if (state.role === 'giver') renderGiverActivePage();
+          }
+        } catch (_) {}
+      }
+
+      async function syncProjectToBackend(proj) {
+        saveDB();
+        if (!state.apiOnline || !proj) return;
+        try {
+          await apiFetch(`/api/v1/briefs/${encodeURIComponent(proj.id)}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              title: proj.title,
+              status: proj.status,
+              analysis: proj.analysis,
+              clientSignoffName: proj.clientSignoffName || ''
+            })
+          });
+        } catch (_) {
+          // If local project ID doesn't exist in remote DB yet, create it
+          try {
+            const created = await apiFetch('/api/v1/briefs', {
+              method: 'POST',
+              body: JSON.stringify({
+                title: proj.title,
+                type: proj.type || 'Website',
+                status: proj.status,
+                clientEmail: proj.clientEmail || 'client@startup.in',
+                analysis: proj.analysis
+              })
+            });
+            if (created && created.project) {
+              const idx = state.db.projects.findIndex((p) => p.id === proj.id);
+              if (idx !== -1) {
+                state.db.projects[idx] = normalizeProject(created.project);
+                state.activeProjectId = created.project.id;
+                saveDB();
+              }
+            }
+          } catch (__) {}
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg, tone) {
+        const box = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const bg = tone === 'success' ? 'bg-emerald-700 text-white' : tone === 'amber' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-white';
+        el.className = `${bg} px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold transition-all duration-300`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2700);
+      }
+
+      function copyToClipboard(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(`${label} copied!`, 'success')).catch(() => fallbackCopy(text, label));
+        } else { fallbackCopy(text, label); }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast(`${label} copied!`, 'success'); }
+        catch (_) { showToast('Copy failed — select text manually.', 'amber'); }
+        ta.remove();
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function getActiveProject() {
+        return state.db.projects.find((p) => p.id === state.activeProjectId) || state.db.projects[0];
+      }
+
+      function buildShareUrl(proj) {
+        const slug = proj.shareSlug || 'br-shared';
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          return `${window.location.origin}/b/${slug}`;
+        }
+        return `${window.location.href.split('#')[0].split('?')[0]}#/b/${slug}`;
+      }
+
+      function formatBriefText(proj, asMarkdown) {
+        const b = proj.analysis.brief;
+        const qs = proj.analysis.questions.filter((q) => q.include);
+        const chks = proj.analysis.checklist;
+        if (asMarkdown) {
+          return [
+            `# Project Brief: ${proj.title}`,
+            `Share Link: ${buildShareUrl(proj)} | Status: ${proj.status}`, '',
+            `> **Original Request:** "${proj.analysis.rawText}"`, '',
+            '## Draft Brief (Confirmed Details Only)',
+            `- **Overview:** ${b.overview}`, `- **Pages & Scope:** ${b.pages}`, `- **Features:** ${b.features}`,
+            `- **Content Ownership:** ${b.contentOwner}`, `- **Target Deadline:** ${b.deadline}`,
+            `- **Budget (INR):** ${b.budget}`, `- **Definition of Done:** ${b.definitionOfDone}`, '',
+            '## Confirmed Deliverables Checklist',
+            ...chks.map((c) => `- [${c.done ? 'x' : ' '}] ${c.text}`), '',
+            '## Prioritized Questions',
+            ...qs.map((q, i) => `${i + 1}. (${q.priority}) ${q.text}${q.answer ? `\n   - Client Answer: ${q.answer}` : ''}`)
+          ].join('\n');
+        }
+        return [
+          `PROJECT BRIEF: ${proj.title.toUpperCase()} (${proj.status})`,
+          `Share URL: ${buildShareUrl(proj)}`,
+          `Original Request: "${proj.analysis.rawText}"`, '',
+          `Overview: ${b.overview}`, `Pages: ${b.pages}`, `Features: ${b.features}`, `Content Owner: ${b.contentOwner}`,
+          `Deadline: ${b.deadline}`, `Budget (INR): ${b.budget}`, `Definition of Done: ${b.definitionOfDone}`, '',
+          'DELIVERABLES CHECKLIST:', ...chks.map((c) => `[${c.done ? 'X' : ' '}] ${c.text}`), '',
+          'QUESTIONS FOR CLIENT:', ...qs.map((q, i) => `${i + 1}. ${q.text}${q.answer ? ` -> Answer: ${q.answer}` : ''}`)
+        ].join('\n');
+      }
+
+      // ---------------------------------------------------------------------
+      // IMPROVEMENT 3A: ONE-CLICK CLIENT-READY PDF EXPORT
+      // ---------------------------------------------------------------------
+      function computeDiffData(proj) {
+        const snap = proj.originalSnapshot || makeSnapshot(proj.analysis);
+        const initBrief = snap.brief || {};
+        const curBrief = proj.analysis.brief || {};
+        const fields = [
+          { key: 'overview', label: 'Project Overview' },
+          { key: 'pages', label: 'Pages & Structure' },
+          { key: 'features', label: 'Confirmed Features' },
+          { key: 'contentOwner', label: 'Content Ownership' },
+          { key: 'deadline', label: 'Target Deadline' },
+          { key: 'budget', label: 'Budget (INR)' },
+          { key: 'definitionOfDone', label: 'Definition of Done' }
+        ];
+
+        const rows = fields.map((f) => {
+          const before = (initBrief[f.key] || 'To be confirmed').trim();
+          const after = (curBrief[f.key] || 'To be confirmed').trim();
+          const beforeTbc = before.toLowerCase() === 'to be confirmed';
+          const afterTbc = after.toLowerCase() === 'to be confirmed';
+          let changeType = 'UNCHANGED';
+          if (beforeTbc && !afterTbc) changeType = 'CLARIFIED';
+          else if (!beforeTbc && before !== after) changeType = 'REFINED';
+          else if (afterTbc) changeType = 'UNRESOLVED';
+          return { ...f, before, after, changeType };
+        });
+
+        const totalFields = rows.length;
+        const initResolved = rows.filter((r) => r.before.toLowerCase() !== 'to be confirmed').length;
+        const curResolved = rows.filter((r) => r.after.toLowerCase() !== 'to be confirmed').length;
+        const initPct = Math.round((initResolved / totalFields) * 100);
+        const curPct = Math.round((curResolved / totalFields) * 100);
+        const gapsClosed = rows.filter((r) => r.changeType === 'CLARIFIED').length;
+        const vagueTerms = snap.vagueTerms || [];
+
+        return { snap, rows, initPct, curPct, gapsClosed, vagueTerms };
+      }
+
+      function exportClientPDF(proj) {
+        if (!proj) return;
+        const diff = computeDiffData(proj);
+        const b = proj.analysis.brief;
+        const chks = proj.analysis.checklist;
+        const answeredQs = proj.analysis.questions.filter((q) => q.answer && q.answer.trim());
+
+        if (window.jspdf && window.jspdf.jsPDF) {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+          const margin = 44;
+          const pageW = doc.internal.pageSize.getWidth();
+          const maxW = pageW - margin * 2;
+          let y = 48;
+
+          function ensureSpace(needed) {
+            if (y + needed > 785) {
+              doc.addPage();
+              y = 48;
+            }
+          }
+
+          // Top Branded Header Bar
+          doc.setFillColor(15, 23, 42);
+          doc.roundedRect(margin, y, maxW, 68, 8, 8, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(17);
+          doc.text('BriefReady — Client-Ready Scope Agreement', margin + 16, y + 26);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9.5);
+          doc.setTextColor(191, 219, 254);
+          doc.text(`Project: ${proj.title}   |   Slug: /b/${proj.shareSlug}   |   Status: ${proj.status}`, margin + 16, y + 45);
+          doc.text(`Generated: ${new Date().toLocaleString()}   |   Clarity Score: ${diff.initPct}% -> ${diff.curPct}%`, margin + 16, y + 58);
+          y += 88;
+
+          // Section 1: Confirmed Scope Fields
+          doc.setTextColor(15, 23, 42);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12.5);
+          doc.text('1. Confirmed Project Scope (Zero-Assumption Specification)', margin, y);
+          y += 14;
+
+          const scopeRows = [
+            ['Project Overview', b.overview],
+            ['Pages & Structure', b.pages],
+            ['Confirmed Features', b.features],
+            ['Content Ownership', b.contentOwner],
+            ['Target Deadline', b.deadline],
+            ['Budget (INR)', b.budget],
+            ['Definition of Done', b.definitionOfDone]
+          ];
+
+          scopeRows.forEach(([label, val]) => {
+            const lines = doc.splitTextToSize(String(val || 'To be confirmed'), maxW - 155);
+            const rowH = Math.max(22, lines.length * 13 + 8);
+            ensureSpace(rowH + 4);
+            const isTbc = String(val).trim().toLowerCase() === 'to be confirmed';
+            doc.setFillColor(isTbc ? 254 : 248, isTbc ? 242 : 250, isTbc ? 242 : 252);
+            doc.setDrawColor(226, 232, 240);
+            doc.rect(margin, y, maxW, rowH, 'FD');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.setTextColor(51, 65, 85);
+            doc.text(label, margin + 8, y + 14);
+            doc.setFont('helvetica', isTbc ? 'italic' : 'normal');
+            doc.setTextColor(isTbc ? 185 : 15, isTbc ? 28 : 23, isTbc ? 28 : 42);
+            doc.text(lines, margin + 145, y + 14);
+            y += rowH;
+          });
+          y += 18;
+
+          // Section 2: Deliverables Checklist
+          ensureSpace(60);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12.5);
+          doc.setTextColor(15, 23, 42);
+          doc.text('2. Confirmed Deliverables Checklist', margin, y);
+          y += 16;
+          chks.forEach((c) => {
+            const lines = doc.splitTextToSize(`[${c.done ? 'X' : ' '}]  ${c.text}`, maxW - 14);
+            ensureSpace(lines.length * 13 + 6);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(30, 41, 59);
+            doc.text(lines, margin + 8, y);
+            y += lines.length * 13 + 5;
+          });
+          y += 14;
+
+          // Section 3: Clarifications & Evolution Diff Summary
+          ensureSpace(70);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12.5);
+          doc.setTextColor(15, 23, 42);
+          doc.text('3. Original Request vs Approved Brief Evolution', margin, y);
+          y += 15;
+          const origLines = doc.splitTextToSize(`Initial Intake: "${proj.analysis.scrubbedText || proj.analysis.rawText}"`, maxW - 16);
+          ensureSpace(origLines.length * 12 + 24);
+          doc.setFillColor(248, 250, 252);
+          doc.rect(margin, y, maxW, origLines.length * 12 + 16, 'FD');
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9);
+          doc.setTextColor(71, 85, 105);
+          doc.text(origLines, margin + 8, y + 13);
+          y += origLines.length * 12 + 24;
+
+          if (answeredQs.length) {
+            ensureSpace(40);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.setTextColor(15, 23, 42);
+            doc.text('Client Clarifications Recorded:', margin, y);
+            y += 14;
+            answeredQs.forEach((q, idx) => {
+              const qLines = doc.splitTextToSize(`Q${idx + 1}: ${q.text}  ->  Confirmed: ${q.answer}`, maxW - 12);
+              ensureSpace(qLines.length * 12 + 6);
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(9);
+              doc.setTextColor(6, 95, 70);
+              doc.text(qLines, margin + 8, y);
+              y += qLines.length * 12 + 5;
+            });
+            y += 10;
+          }
+
+          // Section 4: Client Sign-Off Block
+          ensureSpace(105);
+          doc.setDrawColor(15, 23, 42);
+          doc.setFillColor(241, 245, 249);
+          doc.roundedRect(margin, y, maxW, 92, 6, 6, 'FD');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11);
+          doc.setTextColor(15, 23, 42);
+          doc.text('4. Client Sign-Off & Scope Lock Verification', margin + 12, y + 18);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9.5);
+          doc.text(`Approval Status: ${proj.status}`, margin + 12, y + 36);
+          doc.text(`Client Account / Sign-Off: ${proj.clientSignoffName || proj.clientEmail || 'Pending Client Sign-Off'}`, margin + 12, y + 52);
+          doc.text(`Read-Only Audit Link: ${buildShareUrl(proj)}`, margin + 12, y + 68);
+          doc.text('Client Signature: ____________________________   Date: ______________', margin + 12, y + 84);
+
+          const fname = `${proj.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${proj.shareSlug}.pdf`;
+          doc.save(fname);
+          showToast(`Client-ready PDF exported (${fname})`, 'success');
+        } else {
+          showToast('Opening browser Print-to-PDF layout...', 'info');
+          window.print();
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // IMPROVEMENT 3B: SIDE-BY-SIDE ORIGINAL VS APPROVED DIFF RENDERER
+      // ---------------------------------------------------------------------
+      function renderHighlightedOriginal(rawText, vagueTerms, confirmedQuotes) {
+        let html = escapeHtml(rawText);
+        vagueTerms.forEach((term) => {
+          if (!term) return;
+          const esc = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          html = html.replace(new RegExp(`\\b(${esc})\\b`, 'gi'), '<span class="diff-vague-mark" title="Vague term flagged at intake">$1</span>');
+        });
+        confirmedQuotes.forEach((q) => {
+          if (!q || q.length < 3) return;
+          const esc = escapeHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          html = html.replace(new RegExp(esc, 'i'), (m) => `<span class="diff-confirmed-mark" title="Verbatim confirmed quote">${m}</span>`);
+        });
+        return html;
+      }
+
+      function buildDiffHtml(proj, darkMode) {
+        const diff = computeDiffData(proj);
+        const cardBg = darkMode ? 'bg-[#131C31] border-slate-700/80 text-white' : 'bg-white/95 border-slate-200 text-slate-900';
+        const subBg = darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-[#F7F6F2] border-slate-200';
+        const muted = darkMode ? 'text-slate-400' : 'text-slate-500';
+        const confirmedQuotes = proj.analysis.items.filter((i) => i.status === 'Confirmed' && i.quote).map((i) => i.quote);
+        const origText = proj.analysis.meta && proj.analysis.meta.ephemeralMode ? (diff.snap.scrubbedText || proj.analysis.scrubbedText) : (diff.snap.rawText || proj.analysis.rawText);
+
+        const rowsHtml = diff.rows.map((r) => {
+          const badgeCls =
+            r.changeType === 'CLARIFIED'
+              ? 'bg-emerald-100 text-emerald-800'
+              : r.changeType === 'REFINED'
+              ? 'bg-blue-100 text-blue-800'
+              : r.changeType === 'UNCHANGED'
+              ? 'bg-slate-100 text-slate-700'
+              : 'bg-rose-100 text-rose-800';
+          const badgeLabel =
+            r.changeType === 'CLARIFIED'
+              ? 'CLARIFIED BY CLIENT'
+              : r.changeType === 'REFINED'
+              ? 'EDITED'
+              : r.changeType === 'UNCHANGED'
+              ? 'QUOTE-VERIFIED'
+              : 'PENDING TBC';
+
+          return `
+            <div class="p-3.5 rounded-2xl border ${subBg} space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">${escapeHtml(r.label)}</span>
+                <span class="text-[10px] font-mono-code font-semibold px-2 py-0.5 rounded-full ${badgeCls}">${badgeLabel}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div class="p-2 rounded-lg ${darkMode ? 'bg-rose-950/30 text-rose-200' : 'bg-rose-50/80 text-rose-900'}">
+                  <span class="block text-[10px] font-mono-code opacity-75">BEFORE (INTAKE)</span>
+                  <span class="${r.before !== r.after ? 'line-through opacity-80' : ''}">${escapeHtml(r.before)}</span>
+                </div>
+                <div class="p-2 rounded-lg ${r.after.toLowerCase() === 'to be confirmed' ? (darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600') : (darkMode ? 'bg-emerald-950/40 text-emerald-200' : 'bg-emerald-50 text-emerald-900')}">
+                  <span class="block text-[10px] font-mono-code opacity-75">AFTER (APPROVED BRIEF)</span>
+                  <strong>${escapeHtml(r.after)}</strong>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="rounded-2xl border p-4 ${cardBg}">
+              <div class="text-xs ${muted}">Scope Clarity Evolution</div>
+              <div class="text-2xl font-display font-bold mt-1">${diff.initPct}% &rarr; <span class="text-emerald-600">${diff.curPct}%</span></div>
+            </div>
+            <div class="rounded-2xl border p-4 ${cardBg}">
+              <div class="text-xs ${muted}">Vague Terms Flagged at Intake</div>
+              <div class="text-2xl font-display font-bold text-amber-600 mt-1">${diff.vagueTerms.length}</div>
+            </div>
+            <div class="rounded-2xl border p-4 ${cardBg}">
+              <div class="text-xs ${muted}">Scope Gaps Closed via Clarifications</div>
+              <div class="text-2xl font-display font-bold text-blue-600 mt-1">${diff.gapsClosed}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-5 rounded-3xl border p-5 space-y-4 ${cardBg}">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold">Original Vague Request (Intake)</h3>
+                <span class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">RAW SOURCE</span>
+              </div>
+              <div class="p-4 rounded-2xl border ${subBg} text-xs leading-relaxed whitespace-pre-wrap text-slate-800 bg-white">${renderHighlightedOriginal(origText, diff.vagueTerms, confirmedQuotes)}</div>
+              <div class="flex flex-wrap gap-1.5 text-[10px]">
+                <span class="diff-vague-mark">Amber = Vague wording caught</span>
+                <span class="diff-confirmed-mark">Blue = Verbatim verified quote</span>
+              </div>
+              ${diff.snap.missingFields && diff.snap.missingFields.length ? `
+                <div>
+                  <div class="text-[11px] font-bold mb-1.5 ${muted}">Missing at Intake (${diff.snap.missingFields.length}):</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${diff.snap.missingFields.map((m) => `<span class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">${escapeHtml(m)}</span>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="lg:col-span-7 rounded-3xl border p-5 space-y-3 ${cardBg}">
+              <div class="flex items-center justify-between mb-1">
+                <h3 class="text-sm font-bold">Final Approved Brief (Structured Diff)</h3>
+                <span class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${escapeHtml(proj.status)}</span>
+              </div>
+              ${rowsHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      // ---------------------------------------------------------------------
+      // IMPROVEMENT 2B: PUBLIC READ-ONLY VIEW (/b/{share_slug})
+      // ---------------------------------------------------------------------
+      async function openPublicBriefView(slug) {
+        state.publicSlug = slug;
+        document.getElementById('view-login').classList.add('hidden');
+        document.getElementById('view-doer').classList.add('hidden');
+        document.getElementById('view-giver').classList.add('hidden');
+        document.getElementById('view-public-brief').classList.remove('hidden');
+        document.body.className = 'theme-public min-h-screen antialiased';
+
+        let proj = state.db.projects.find((p) => p.shareSlug === slug);
+        if (state.apiOnline || !proj) {
+          try {
+            const res = await apiFetch(`/api/v1/b/${encodeURIComponent(slug)}`, { method: 'GET' }, 3000);
+            if (res && res.project) proj = normalizeProject(res.project);
+          } catch (_) {}
+        }
+
+        const container = document.getElementById('public-brief-content');
+        document.getElementById('pub-slug-badge').textContent = `/b/${slug}`;
+
+        if (!proj) {
+          container.innerHTML = `
+            <div class="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3 shadow-sm">
+              <img src="assets/icons/vague-flag.png" alt="" class="w-16 h-16 mx-auto" />
+              <h2 class="text-xl font-bold text-slate-900">Shared Brief Not Found</h2>
+              <p class="text-xs text-slate-500">No project brief matched slug <code>/b/${escapeHtml(slug)}</code>. Ask the freelancer for an updated link or sign in.</p>
+            </div>`;
+          return;
+        }
+
+        state.activeProjectId = proj.id;
+        const b = proj.analysis.brief;
+        const answeredQs = proj.analysis.questions.filter((q) => q.answer && q.answer.trim());
+
+        container.innerHTML = `
+          <div class="bg-white/95 rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="text-[11px] font-mono-code font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${escapeHtml(proj.status)}</span>
+                  <span class="text-[11px] font-mono-code text-slate-500">${escapeHtml(proj.type || 'Website')}</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">${escapeHtml(proj.title)}</h1>
+                <p class="text-xs text-slate-500 mt-1">Audit-ready read-only brief · PII protected · Live synced via BriefReady</p>
+              </div>
+              <img src="assets/icons/verified-brief.png" alt="Verified" class="w-14 h-14 rounded-2xl" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              ${[
+                ['Project Overview', b.overview],
+                ['Pages & Scope', b.pages],
+                ['Confirmed Features', b.features],
+                ['Content Ownership', b.contentOwner],
+                ['Target Deadline', b.deadline],
+                ['Budget (INR ₹)', b.budget],
+                ['Definition of Done', b.definitionOfDone]
+              ].map(([lbl, val]) => {
+                const isTbc = String(val).trim().toLowerCase() === 'to be confirmed';
+                return `
+                  <div class="p-3.5 rounded-2xl border ${isTbc ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-[#F7F6F2]'} ${lbl === 'Definition of Done' ? 'sm:col-span-2' : ''}">
+                    <span class="text-[11px] text-slate-500 block mb-0.5">${lbl}</span>
+                    <strong class="${isTbc ? 'text-rose-800 italic' : 'text-slate-900'}">${escapeHtml(val)}</strong>
+                  </div>`;
+              }).join('')}
+            </div>
+
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 mb-2.5">Confirmed Deliverables Checklist</h3>
+              <div class="space-y-2">
+                ${proj.analysis.checklist.map((c) => `
+                  <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                    <span class="${c.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">${c.done ? '☑' : '☐'} ${escapeHtml(c.text)}</span>
+                    <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Confirmed</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            ${answeredQs.length ? `
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 mb-2.5">Client Clarifications Recorded</h3>
+                <div class="space-y-2">
+                  ${answeredQs.map((q) => `
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+                      <div class="font-semibold text-emerald-950">${escapeHtml(q.text)}</div>
+                      <div class="text-emerald-800 mt-1">&rarr; ${escapeHtml(q.answer)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="space-y-3">
+            <h2 class="text-lg font-bold text-slate-900">Original Request vs Approved Brief Evolution</h2>
+            ${buildDiffHtml(proj, false)}
+          </div>
+        `;
+      }
+
+      // ---------------------------------------------------------------------
+      // SPLASH & OVERLAYS
+      // ---------------------------------------------------------------------
+      function runSplashLoader() {
+        const bar = document.getElementById('splash-bar');
+        const status = document.getElementById('splash-status');
+        const loader = document.getElementById('splash-loader');
+        const steps = [
+          { w: '45%', t: 'Mounting Glassmorphism Navbar & Mini Rails...' },
+          { w: '82%', t: 'Restoring Persistent Session & PostgreSQL Sync...' },
+          { w: '100%', t: 'BriefReady Ready.' }
+        ];
+        steps.forEach((st, i) => setTimeout(() => { bar.style.width = st.w; status.textContent = st.t; }, (i + 1) * 260));
+        setTimeout(() => loader.classList.add('hidden-loader'), 1050);
+      }
+
+      function runAnalysisOverlay(asyncWork, onDone) {
+        const overlay = document.getElementById('analysis-loader');
+        const bar = document.getElementById('analysis-bar');
+        const stepEls = overlay.querySelectorAll('[data-step]');
+        overlay.classList.add('active');
+        bar.style.width = '10%';
+        stepEls.forEach((el) => {
+          el.className = 'flex items-center gap-2.5 text-slate-400';
+          el.querySelector('span').className = 'w-2.5 h-2.5 rounded-full bg-slate-300';
+        });
+        [1, 2, 3].forEach((n, idx) => {
+          setTimeout(() => {
+            const el = overlay.querySelector(`[data-step="${n}"]`);
+            if (el) {
+              el.className = 'flex items-center gap-2.5 text-slate-900 font-semibold';
+              el.querySelector('span').className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+            }
+            bar.style.width = `${n * 25}%`;
+          }, (idx + 1) * 180);
+        });
+        asyncWork().then((res) => {
+          const el4 = overlay.querySelector('[data-step="4"]');
+          if (el4) {
+            el4.className = 'flex items-center gap-2.5 text-slate-900 font-semibold';
+            el4.querySelector('span').className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+          }
+          bar.style.width = '100%';
+          setTimeout(() => { overlay.classList.remove('active'); onDone(res); }, 300);
+        });
+      }
+
+      function syncProjectSelectors() {
+        ['doer-project-selector', 'giver-project-selector'].forEach((id) => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          sel.innerHTML = state.db.projects
+            .map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === state.activeProjectId ? 'selected' : ''}>${escapeHtml(p.title)} (${escapeHtml(p.status)})</option>`)
+            .join('');
+        });
+      }
+
+      function openPortal(role, email) {
+        state.role = role;
+        state.email = email || '';
+        document.getElementById('view-login').classList.add('hidden');
+        document.getElementById('view-doer').classList.add('hidden');
+        document.getElementById('view-giver').classList.add('hidden');
+        document.getElementById('view-public-brief').classList.add('hidden');
+
+        if (role === 'doer') {
+          document.body.className = 'theme-doer min-h-screen antialiased';
+          document.getElementById('view-doer').classList.remove('hidden');
+          document.getElementById('doer-user-label').textContent = `Signed in as ${email} · Team: Sanjay, Harivarshan, Tejaswini`;
+          setDoerPage('dashboard');
+        } else if (role === 'giver') {
+          document.body.className = 'theme-giver min-h-screen antialiased';
+          document.getElementById('view-giver').classList.remove('hidden');
+          document.getElementById('giver-user-label').textContent = `Signed in as ${email} · Protected Client Account`;
+          setGiverPage('overview');
+        } else {
+          document.body.className = 'theme-login min-h-screen antialiased';
+          document.getElementById('view-login').classList.remove('hidden');
+        }
+      }
+
+      function setDoerPage(page) {
+        state.doerPage = page;
+        document.querySelectorAll('.doer-page').forEach((el) => el.classList.add('hidden'));
+        const target = document.getElementById('doer-page-' + page);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.doer-nav-btn').forEach((btn) => {
+          const active = btn.dataset.page === page;
+          btn.className = active
+            ? 'doer-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-md transition w-full justify-center md:justify-start'
+            : 'doer-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-blue-50/90 transition w-full justify-center md:justify-start';
+        });
+        syncProjectSelectors();
+        renderDoerActivePage();
+      }
+
+      function setGiverPage(page) {
+        state.giverPage = page;
+        document.querySelectorAll('.giver-page').forEach((el) => el.classList.add('hidden'));
+        const target = document.getElementById('giver-page-' + page);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.giver-nav-btn').forEach((btn) => {
+          const active = btn.dataset.page === page;
+          btn.className = active
+            ? 'giver-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow-md transition w-full justify-center md:justify-start'
+            : 'giver-nav-btn rail-btn flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/80 transition w-full justify-center md:justify-start';
+        });
+        syncProjectSelectors();
+        renderGiverActivePage();
+      }
+
+      function renderDoerActivePage() {
+        const proj = getActiveProject();
+        if (!proj) return;
+
+        const syncPill = document.getElementById('doer-sync-pill');
+        if (syncPill) {
+          syncPill.innerHTML = state.apiOnline
+            ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${escapeHtml(state.dbMode.toUpperCase())} Live`
+            : `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Local Sync`;
+        }
+
+        if (state.doerPage === 'dashboard') {
+          document.getElementById('d-kpi-total').textContent = state.db.projects.length;
+          document.getElementById('d-kpi-vague').textContent = state.db.projects.reduce((s, p) => s + (p.analysis.meta.vagueFound || 0), 0);
+          document.getElementById('d-kpi-approved').textContent = state.db.projects.filter((p) => p.status === 'Client Approved').length;
+          document.getElementById('d-kpi-pii').textContent = state.db.projects.reduce((s, p) => s + (p.analysis.meta.piiCount || 0), 0);
+          document.getElementById('d-activity-log').innerHTML = state.db.logs
+            .map((l) => `<div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F7F6F2] border border-slate-200/70"><span class="font-mono-code text-[11px] text-blue-700 shrink-0">${escapeHtml(l.time)}</span><span>${escapeHtml(l.msg)}</span></div>`)
+            .join('');
+        }
+
+        if (state.doerPage === 'paste') {
+          const engBadge = document.getElementById('paste-engine-badge');
+          if (engBadge) {
+            engBadge.textContent = state.apiOnline ? 'FastAPI Live: POST /api/v1/analyze' : 'Fallback Quote Gate Ready';
+          }
+        }
+
+        if (state.doerPage === 'inbox') {
+          const q = (document.getElementById('inbox-search').value || '').toLowerCase();
+          const list = document.getElementById('doer-inbox-list');
+          list.innerHTML = '';
+          state.db.projects
+            .filter((p) => p.title.toLowerCase().includes(q) || p.analysis.rawText.toLowerCase().includes(q))
+            .forEach((p) => {
+              const badge = p.status === 'Client Approved' ? 'bg-emerald-100 text-emerald-800' : p.status === 'Questions Sent' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800';
+              const card = document.createElement('div');
+              card.className = 'bg-white/95 rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3';
+              card.innerHTML = `
+                <div>
+                  <div class="flex items-start justify-between gap-2 mb-2">
+                    <h3 class="text-sm font-bold text-slate-900">${escapeHtml(p.title)}</h3>
+                    <span class="text-[11px] font-mono-code font-semibold px-2 py-0.5 rounded-full ${badge}">${escapeHtml(p.status)}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mb-2">"${escapeHtml(p.analysis.scrubbedText || p.analysis.rawText)}"</p>
+                  <div class="text-[10px] font-mono-code text-blue-700">Share Slug: /b/${escapeHtml(p.shareSlug)}</div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                  <span class="text-[11px] text-slate-500">${escapeHtml(p.createdAt)}</span>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" class="open-audit-btn px-2.5 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-semibold">Quote Gate</button>
+                    <button type="button" class="open-diff-btn px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-semibold">Diff</button>
+                    <button type="button" class="open-brief-btn px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">Brief</button>
+                  </div>
+                </div>
+              `;
+              card.querySelector('.open-audit-btn').addEventListener('click', () => { state.activeProjectId = p.id; state.highlightedQuote = null; setDoerPage('audit'); });
+              card.querySelector('.open-diff-btn').addEventListener('click', () => { state.activeProjectId = p.id; setDoerPage('diff'); });
+              card.querySelector('.open-brief-btn').addEventListener('click', () => { state.activeProjectId = p.id; setDoerPage('brief'); });
+              list.appendChild(card);
+            });
+        }
+
+        if (state.doerPage === 'audit') {
+          const meta = proj.analysis.meta || {};
+          document.getElementById('audit-gate-meta').textContent = `${meta.extractionEngine || 'quote-gate'} · ${meta.latencyMs || 1}ms · Downgraded: ${meta.downgradedQuotes || 0}`;
+
+          const origEl = document.getElementById('ws-original-text');
+          const txt = meta.ephemeralMode ? proj.analysis.scrubbedText : proj.analysis.rawText;
+          if (state.highlightedQuote) {
+            const esc = state.highlightedQuote.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const cls = state.highlightedKind === 'Unclear' ? 'quote-highlight-unclear' : 'quote-highlight-active';
+            origEl.innerHTML = escapeHtml(txt).replace(new RegExp(esc, 'i'), (m) => `<mark class="${cls}">${m}</mark>`);
+          } else { origEl.textContent = txt; }
+
+          const answeredQs = proj.analysis.questions.filter((q) => q.answer && q.answer.trim());
+          const ansBox = document.getElementById('ws-client-answers-box');
+          if (answeredQs.length) {
+            ansBox.classList.remove('hidden');
+            document.getElementById('ws-client-answers-list').innerHTML = answeredQs
+              .map((q) => `<div><strong>${escapeHtml(q.text)}</strong><br/>&rarr; "${escapeHtml(q.answer)}"</div>`)
+              .join('');
+          } else { ansBox.classList.add('hidden'); }
+
+          const auditList = document.getElementById('ws-audit-list');
+          auditList.innerHTML = '';
+          proj.analysis.items
+            .filter((it) => state.auditFilter === 'all' || it.status === state.auditFilter)
+            .forEach((it) => {
+              const badge = it.status === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' : it.status === 'Unclear' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+              const row = document.createElement('div');
+              row.className = 'p-4 rounded-2xl border border-slate-200 bg-white/95 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+              row.innerHTML = `
+                <div class="space-y-1 cursor-pointer flex-1" data-quote-trigger>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-mono-code font-semibold px-2 py-0.5 rounded-full ${badge}">${escapeHtml(it.status)}</span>
+                    <span class="text-xs font-bold text-slate-900">${escapeHtml(it.category)}</span>
+                    ${it.quote ? `<span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-blue-50 text-blue-800">Quote: "${escapeHtml(it.quote)}"</span>` : '<span class="text-[11px] font-mono-code text-rose-700">Not stated in text</span>'}
+                  </div>
+                  <p class="text-xs text-slate-700">${escapeHtml(it.text)} ${it.reason ? `<span class="text-slate-500">— ${escapeHtml(it.reason)}</span>` : ''}</p>
+                </div>
+                <select class="status-select text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 font-medium">
+                  <option value="Confirmed" ${it.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                  <option value="Unclear" ${it.status === 'Unclear' ? 'selected' : ''}>Unclear</option>
+                  <option value="Missing" ${it.status === 'Missing' ? 'selected' : ''}>Missing</option>
+                </select>
+              `;
+              row.querySelector('[data-quote-trigger]').addEventListener('click', () => {
+                if (it.quote) { state.highlightedQuote = it.quote; state.highlightedKind = it.status; renderDoerActivePage(); showToast(`Highlighted "${it.quote}"`, 'info'); }
+                else { showToast('Missing field — nothing to quote.', 'amber'); }
+              });
+              row.querySelector('.status-select').addEventListener('change', (e) => {
+                it.status = e.target.value; syncProjectToBackend(proj); renderDoerActivePage(); showToast(`Updated status to ${it.status}`, 'success');
+              });
+              auditList.appendChild(row);
+            });
+        }
+
+        if (state.doerPage === 'brief') {
+          document.getElementById('doer-share-url-display').textContent = buildShareUrl(proj);
+          const bf = document.getElementById('ws-brief-fields');
+          bf.innerHTML = '';
+          const meta = [
+            { key: 'overview', label: 'Project Overview' }, { key: 'pages', label: 'Pages & Structure' },
+            { key: 'features', label: 'Confirmed Features' }, { key: 'contentOwner', label: 'Content Ownership' },
+            { key: 'deadline', label: 'Target Deadline' }, { key: 'budget', label: 'Budget (INR ₹)' },
+            { key: 'definitionOfDone', label: 'Definition of Done' }
+          ];
+          meta.forEach((fm) => {
+            const val = proj.analysis.brief[fm.key] || 'To be confirmed';
+            const isTbc = val.trim().toLowerCase() === 'to be confirmed';
+            const wrap = document.createElement('div');
+            wrap.className = fm.key === 'definitionOfDone' ? 'sm:col-span-2' : '';
+            wrap.innerHTML = `
+              <div class="flex justify-between mb-1">
+                <label class="text-xs font-bold text-slate-700">${fm.label}</label>
+                <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded font-semibold ${isTbc ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${isTbc ? 'To be confirmed' : 'Verified'}</span>
+              </div>
+              <input type="text" value="${escapeHtml(val)}" class="w-full px-3 py-2 rounded-xl border ${isTbc ? 'border-rose-300 bg-rose-50/40 text-rose-900' : 'border-slate-300 bg-white text-slate-900'} text-xs focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            `;
+            wrap.querySelector('input').addEventListener('change', (e) => { proj.analysis.brief[fm.key] = e.target.value; syncProjectToBackend(proj); });
+            bf.appendChild(wrap);
+          });
+
+          const chk = document.getElementById('ws-checklist');
+          chk.innerHTML = '';
+          proj.analysis.checklist.forEach((c) => {
+            const row = document.createElement('label');
+            row.className = 'flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-[#F7F6F2]/70 cursor-pointer';
+            row.innerHTML = `
+              <span class="flex items-center gap-2.5 text-xs ${c.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">
+                <input type="checkbox" ${c.done ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 rounded" />
+                <span>${escapeHtml(c.text)}</span>
+              </span>
+              <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Confirmed</span>
+            `;
+            row.querySelector('input').addEventListener('change', (e) => { c.done = e.target.checked; syncProjectToBackend(proj); renderDoerActivePage(); });
+            chk.appendChild(row);
+          });
+        }
+
+        if (state.doerPage === 'diff') {
+          document.getElementById('doer-diff-container').innerHTML = buildDiffHtml(proj, false);
+        }
+
+        if (state.doerPage === 'questions') {
+          const ql = document.getElementById('ws-questions-list');
+          ql.innerHTML = '';
+          proj.analysis.questions.forEach((q, idx) => {
+            const pBadge = q.priority === 'High' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800';
+            const row = document.createElement('div');
+            row.className = 'p-3.5 rounded-2xl border border-slate-200 bg-[#F7F6F2]/70 flex items-start gap-3';
+            row.innerHTML = `
+              <input type="checkbox" ${q.include ? 'checked' : ''} class="mt-1 w-4 h-4 accent-blue-700 rounded" />
+              <div class="flex-1 space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-mono-code font-bold text-slate-500">Q${idx + 1}</span>
+                  <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded ${pBadge} font-semibold">${q.priority}</span>
+                  ${q.answer ? '<span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">Client Answered</span>' : ''}
+                </div>
+                <input type="text" value="${escapeHtml(q.text)}" class="w-full bg-white px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800" />
+              </div>
+            `;
+            row.querySelector('input[type="checkbox"]').addEventListener('change', (e) => { q.include = e.target.checked; syncProjectToBackend(proj); });
+            row.querySelector('input[type="text"]').addEventListener('change', (e) => { q.text = e.target.value; syncProjectToBackend(proj); });
+            ql.appendChild(row);
+          });
+        }
+
+        if (state.doerPage === 'settings') {
+          document.getElementById('input-api-base').value = state.apiBase;
+          const totalItems = state.db.projects.reduce((s, p) => s + p.analysis.items.length, 0);
+          document.getElementById('db-stats-box').innerHTML = `
+            <div><span class="text-slate-500 block">Storage Engine</span><strong class="text-xs text-slate-900">${escapeHtml(state.telemetry.dbBackend || state.dbMode)}</strong></div>
+            <div><span class="text-slate-500 block">Stored Briefs</span><strong class="text-base text-slate-900">${state.db.projects.length}</strong></div>
+            <div><span class="text-slate-500 block">Telemetry Audits</span><strong class="text-base text-slate-900">${state.telemetry.totalRuns || totalItems}</strong></div>
+            <div><span class="text-slate-500 block">Downgraded Quotes</span><strong class="text-base text-blue-700">${state.telemetry.downgradedQuotes || 0}</strong></div>
+          `;
+        }
+      }
+
+      function renderGiverActivePage() {
+        const proj = getActiveProject();
+        if (!proj) return;
+
+        if (state.giverPage === 'overview') {
+          document.getElementById('g-kpi-total').textContent = state.db.projects.length;
+          document.getElementById('g-kpi-pending').textContent = state.db.projects.filter((p) => p.status !== 'Client Approved').length;
+          document.getElementById('g-kpi-approved').textContent = state.db.projects.filter((p) => p.status === 'Client Approved').length;
+        }
+
+        if (state.giverPage === 'projects') {
+          const grid = document.getElementById('giver-projects-grid');
+          grid.innerHTML = '';
+          state.db.projects.forEach((p) => {
+            const stCls = p.status === 'Client Approved' ? 'bg-emerald-500/20 text-emerald-300' : p.status === 'Questions Sent' ? 'bg-amber-500/20 text-amber-300' : 'bg-indigo-500/20 text-indigo-300';
+            const card = document.createElement('div');
+            card.className = 'bg-[#131C31] rounded-2xl border border-slate-700/80 p-5 flex flex-col justify-between gap-3';
+            card.innerHTML = `
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <h3 class="text-sm font-bold text-white">${escapeHtml(p.title)}</h3>
+                  <span class="text-[10px] font-mono-code px-2 py-0.5 rounded-full ${stCls} font-semibold">${escapeHtml(p.status)}</span>
+                </div>
+                <p class="text-xs text-slate-300">"${escapeHtml(p.analysis.scrubbedText || p.analysis.rawText)}"</p>
+                <div class="text-[10px] font-mono-code text-amber-300 mt-2">/b/${escapeHtml(p.shareSlug)}</div>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-800">
+                <button type="button" class="g-open-clarify px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">Answer Questions</button>
+                <button type="button" class="g-open-diff px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Diff</button>
+                <button type="button" class="g-open-approved px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-semibold">Brief &amp; PDF</button>
+              </div>
+            `;
+            card.querySelector('.g-open-clarify').addEventListener('click', () => { state.activeProjectId = p.id; setGiverPage('clarify'); });
+            card.querySelector('.g-open-diff').addEventListener('click', () => { state.activeProjectId = p.id; setGiverPage('diff'); });
+            card.querySelector('.g-open-approved').addEventListener('click', () => { state.activeProjectId = p.id; setGiverPage('approved'); });
+            grid.appendChild(card);
+          });
+        }
+
+        if (state.giverPage === 'clarify') {
+          const panel = document.getElementById('giver-clarify-panel');
+          const activeQs = proj.analysis.questions.filter((q) => q.include);
+          panel.innerHTML = `
+            <div class="mb-4 pb-3 border-b border-slate-800">
+              <div class="text-sm font-bold text-white">${escapeHtml(proj.title)}</div>
+              <div class="text-xs text-slate-400 mt-1">Original Request: "${escapeHtml(proj.analysis.scrubbedText || proj.analysis.rawText)}"</div>
+            </div>
+            <form id="form-giver-answers" class="space-y-3.5">
+              ${activeQs.map((q, idx) => `
+                <div>
+                  <label class="block text-xs text-slate-200 font-medium mb-1">${idx + 1}. ${escapeHtml(q.text)}</label>
+                  <input type="text" data-qid="${q.id}" value="${escapeHtml(q.answer || '')}" placeholder="Enter your confirmed decision..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                </div>`).join('')}
+              <div>
+                <label class="block text-xs text-amber-300 font-semibold mb-1">Client Sign-Off Name (for PDF Scope Contract)</label>
+                <input id="giver-signoff-name" type="text" value="${escapeHtml(proj.clientSignoffName || state.email || 'Client Executive')}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow">Submit Answers &amp; Approve Scope</button>
+            </form>
+          `;
+          panel.querySelector('#form-giver-answers').addEventListener('submit', (e) => {
+            e.preventDefault();
+            let count = 0;
+            panel.querySelectorAll('input[data-qid]').forEach((inp) => {
+              const qObj = proj.analysis.questions.find((x) => x.id === inp.dataset.qid);
+              if (qObj && inp.value.trim()) {
+                count++;
+                qObj.answer = inp.value.trim();
+                if (qObj.field && proj.analysis.brief[qObj.field] !== undefined) proj.analysis.brief[qObj.field] = qObj.answer;
+                const miss = proj.analysis.items.find((it) => it.status === 'Missing' && it.category.toLowerCase().includes(qObj.field.toLowerCase().slice(0, 4)));
+                if (miss) { miss.status = 'Confirmed'; miss.text = `Client confirmed: ${qObj.answer}`; miss.quote = qObj.answer; miss.reason = 'Confirmed by Job Giver.'; }
+              }
+            });
+            if (!count) { showToast('Please answer at least one question.', 'amber'); return; }
+            proj.status = 'Client Approved';
+            proj.clientSignoffName = document.getElementById('giver-signoff-name').value.trim() || state.email;
+            proj.approvedAt = new Date().toISOString();
+            logEvent(`Job Giver approved "${proj.title}" (${count} clarifications answered).`);
+            syncProjectToBackend(proj);
+            syncProjectSelectors();
+            showToast('Answers & Sign-Off synced live to Job Doer Studio!', 'success');
+            setGiverPage('approved');
+          });
+        }
+
+        if (state.giverPage === 'approved') {
+          const b = proj.analysis.brief;
+          document.getElementById('giver-approved-panel').innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <h3 class="text-lg font-bold text-white">${escapeHtml(proj.title)}</h3>
+                <div class="text-[11px] font-mono-code text-indigo-300 mt-0.5">Shareable URL: ${escapeHtml(buildShareUrl(proj))}</div>
+              </div>
+              <span class="text-xs font-mono-code px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">${escapeHtml(proj.status)}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-slate-400 block">Overview</span><strong class="text-white">${escapeHtml(b.overview)}</strong></div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-slate-400 block">Pages &amp; Scope</span><strong class="text-white">${escapeHtml(b.pages)}</strong></div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-slate-400 block">Features</span><strong class="text-white">${escapeHtml(b.features)}</strong></div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-slate-400 block">Content Ownership</span><strong class="text-white">${escapeHtml(b.contentOwner)}</strong></div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-slate-400 block">Target Deadline</span><strong class="text-white">${escapeHtml(b.deadline)}</strong></div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><span class="text-slate-400 block">Budget (INR)</span><strong class="text-amber-300">${escapeHtml(b.budget)}</strong></div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 sm:col-span-2"><span class="text-slate-400 block">Definition of Done</span><strong class="text-white">${escapeHtml(b.definitionOfDone)}</strong></div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs flex flex-wrap items-center justify-between gap-2">
+              <span class="text-slate-300"><strong>Sign-Off:</strong> ${escapeHtml(proj.clientSignoffName || 'Pending client approval')}</span>
+              <button type="button" id="g-inline-view-diff" class="text-amber-300 font-semibold hover:underline">Compare Original vs Approved &rarr;</button>
+            </div>
+          `;
+          document.getElementById('g-inline-view-diff').addEventListener('click', () => setGiverPage('diff'));
+        }
+
+        if (state.giverPage === 'diff') {
+          document.getElementById('giver-diff-container').innerHTML = buildDiffHtml(proj, true);
+        }
+
+        if (state.giverPage === 'transparency') {
+          document.getElementById('giver-transparency-panel').innerHTML = proj.analysis.items.map((it) => {
+            const cls = it.status === 'Confirmed' ? 'bg-emerald-500/20 text-emerald-300' : it.status === 'Unclear' ? 'bg-amber-500/20 text-amber-300' : 'bg-rose-500/20 text-rose-300';
+            return `
+              <div class="bg-[#131C31] rounded-2xl border border-slate-700/80 p-4 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div><span class="font-mono-code px-2 py-0.5 rounded-full ${cls} font-semibold mr-2">${escapeHtml(it.status)}</span><strong class="text-white">${escapeHtml(it.category)}:</strong> <span class="text-slate-300">${escapeHtml(it.text)}</span></div>
+                ${it.quote ? `<span class="font-mono-code text-[11px] text-amber-300">Quote: "${escapeHtml(it.quote)}"</span>` : ''}
+              </div>`;
+          }).join('');
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // EVENT LISTENERS & SESSION RESTORATION
+      // ---------------------------------------------------------------------
+      const emailEl = document.getElementById('login-email');
+      const passEl = document.getElementById('login-pass');
+      const errEl = document.getElementById('login-error');
+
+      document.getElementById('fill-doer-btn').addEventListener('click', () => {
+        emailEl.value = 'sanjay@briefready.dev'; passEl.value = 'builder123';
+        document.getElementById('fill-doer-btn').className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-white text-blue-800 shadow-sm transition';
+        document.getElementById('fill-giver-btn').className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        errEl.classList.add('hidden');
+      });
+
+      document.getElementById('fill-giver-btn').addEventListener('click', () => {
+        emailEl.value = 'client@startup.in'; passEl.value = 'client123';
+        document.getElementById('fill-giver-btn').className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-slate-900 text-amber-300 shadow-sm transition';
+        document.getElementById('fill-doer-btn').className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        errEl.classList.add('hidden');
+      });
+
+      document.getElementById('form-unified-login').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const em = emailEl.value.trim().toLowerCase();
+        const pw = passEl.value;
+        try {
+          if (state.apiOnline) {
+            const sess = await apiFetch('/api/v1/auth/login', {
+              method: 'POST',
+              body: JSON.stringify({ email: em, password: pw })
+            });
+            state.session = sess;
+            safeLocalSet(SESSION_KEY, JSON.stringify(sess));
+            errEl.classList.add('hidden');
+            await pullFromBackend();
+            openPortal(sess.role, sess.email);
+            showToast(`Signed in via PostgreSQL session (${sess.name})`, 'success');
+            return;
+          }
+        } catch (err) {
+          if (String(err.message).includes('401')) {
+            errEl.textContent = 'Invalid credentials. Use one of the 2 authorized accounts listed below.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+        }
+
+        const acct = ACCOUNTS[em];
+        if (!acct || acct.pass !== pw) {
+          errEl.textContent = 'Invalid credentials. Use one of the 2 authorized accounts listed below.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const localSess = { token: 'local-' + Date.now(), email: em, role: acct.role, name: acct.name };
+        state.session = localSess;
+        safeLocalSet(SESSION_KEY, JSON.stringify(localSess));
+        errEl.classList.add('hidden');
+        openPortal(acct.role, em);
+        showToast(`Signed in as ${acct.name}`, 'success');
+      });
+
+      async function handleLogout() {
+        if (state.apiOnline && state.session && state.session.token) {
+          try { await apiFetch('/api/v1/auth/logout', { method: 'POST' }); } catch (_) {}
+        }
+        state.session = null;
+        safeLocalRemove(SESSION_KEY);
+        openPortal(null, '');
+      }
+
+      document.getElementById('btn-logout-doer').addEventListener('click', handleLogout);
+      document.getElementById('btn-logout-giver').addEventListener('click', handleLogout);
+
+      document.getElementById('toggle-doer-rail').addEventListener('click', () => document.getElementById('doer-mini-rail').classList.toggle('expanded'));
+      document.getElementById('toggle-giver-rail').addEventListener('click', () => document.getElementById('giver-mini-rail').classList.toggle('expanded'));
+
+      document.querySelectorAll('.doer-nav-btn').forEach((btn) => btn.addEventListener('click', () => setDoerPage(btn.dataset.page)));
+      document.querySelectorAll('.giver-nav-btn').forEach((btn) => btn.addEventListener('click', () => setGiverPage(btn.dataset.page)));
+
+      document.getElementById('dash-cta-paste').addEventListener('click', () => setDoerPage('paste'));
+      document.getElementById('dash-cta-diff').addEventListener('click', () => setDoerPage('diff'));
+      document.getElementById('dash-cta-inbox').addEventListener('click', () => setDoerPage('inbox'));
+      document.getElementById('giver-cta-new').addEventListener('click', () => setGiverPage('new'));
+      document.getElementById('giver-cta-clarify').addEventListener('click', () => setGiverPage('clarify'));
+
+      document.getElementById('doer-project-selector').addEventListener('change', (e) => { state.activeProjectId = e.target.value; state.highlightedQuote = null; renderDoerActivePage(); });
+      document.getElementById('giver-project-selector').addEventListener('change', (e) => { state.activeProjectId = e.target.value; renderGiverActivePage(); });
+      document.getElementById('inbox-search').addEventListener('input', () => renderDoerActivePage());
+
+      const pasteArea = document.getElementById('doer-paste-input');
+      const charCount = document.getElementById('paste-char-count');
+      pasteArea.addEventListener('input', () => { charCount.textContent = `${pasteArea.value.length.toLocaleString()} / 10,000`; });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (p) { document.getElementById('doer-new-title').value = p.title; pasteArea.value = p.text; charCount.textContent = `${p.text.length.toLocaleString()} / 10,000`; }
+        });
+      });
+
+      // IMPROVEMENT 1: Live FastAPI + Gemini Structured Extraction
+      document.getElementById('btn-run-analyze').addEventListener('click', () => {
+        const raw = pasteArea.value.trim();
+        if (!raw) { showToast('Paste a request or pick a sample preset first.', 'amber'); return; }
+        const title = document.getElementById('doer-new-title').value.trim() || 'Untitled Client Request';
+        const type = document.getElementById('doer-project-type').value;
+        const eph = document.getElementById('ephemeral-toggle').checked;
+
+        runAnalysisOverlay(
+          async () => {
+            try {
+              const res = await apiFetch('/api/v1/analyze', {
+                method: 'POST',
+                body: JSON.stringify({
+                  raw_text: raw,
+                  ephemeral_mode: eph,
+                  title,
+                  project_type: type,
+                  save_to_db: true
+                })
+              }, 20000);
+              state.apiOnline = true;
+              if (res && res.brief) return { fromApi: true, project: normalizeProject(res.brief) };
+            } catch (_) {}
+
+            const analysis = localAnalyzeRequest(raw, eph);
+            const np = normalizeProject({
+              id: 'proj_' + Date.now(),
+              shareSlug: 'br-' + Math.random().toString(36).slice(2, 8),
+              title,
+              type,
+              clientEmail: 'client@startup.in',
+              createdAt: 'Just now',
+              status: 'Draft Audit',
+              analysis
+            });
+            return { fromApi: false, project: np };
+          },
+          (result) => {
+            const np = result.project;
+            state.db.projects.unshift(np);
+            state.activeProjectId = np.id;
+            state.highlightedQuote = null;
+            logEvent(`Job Doer audited "${title}" via ${np.analysis.meta.extractionEngine} (${np.analysis.meta.vagueFound} vague, ${np.analysis.meta.downgradedQuotes || 0} downgraded).`);
+            saveDB();
+            setDoerPage('audit');
+            showToast(result.fromApi ? 'FastAPI + Quote Gate audit saved to DB!' : 'Quote Gate audit saved locally!', 'success');
+          }
+        );
+      });
+
+      document.querySelectorAll('.audit-filter').forEach((btn) => btn.addEventListener('click', () => { state.auditFilter = btn.dataset.filter; renderDoerActivePage(); }));
+
+      document.getElementById('form-add-checklist').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('input-new-checklist');
+        if (!inp.value.trim()) return;
+        const proj = getActiveProject();
+        proj.analysis.checklist.push({ id: 'chk_' + Date.now(), text: inp.value.trim(), done: false });
+        inp.value = ''; syncProjectToBackend(proj); renderDoerActivePage();
+      });
+
+      document.getElementById('form-add-question').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('input-new-question');
+        if (!inp.value.trim()) return;
+        const proj = getActiveProject();
+        proj.analysis.questions.push({ id: 'q_' + Date.now(), priority: document.getElementById('select-new-q-priority').value, field: 'overview', text: inp.value.trim(), include: true, answer: '' });
+        inp.value = ''; syncProjectToBackend(proj); renderDoerActivePage();
+      });
+
+      function pushToGiver() {
+        const proj = getActiveProject();
+        proj.status = 'Questions Sent';
+        logEvent(`Job Doer sent questions for "${proj.title}" to Job Giver.`);
+        syncProjectToBackend(proj);
+        syncProjectSelectors();
+        showToast('Sent & synced live to Job Giver Portal!', 'success');
+      }
+      document.getElementById('btn-send-to-giver').addEventListener('click', pushToGiver);
+      document.getElementById('doer-quick-send-giver').addEventListener('click', pushToGiver);
+
+      // Shareable Links & PDF Exports
+      function copyActiveShareLink() {
+        const proj = getActiveProject();
+        copyToClipboard(buildShareUrl(proj), `Share link (/b/${proj.shareSlug})`);
+      }
+      document.getElementById('doer-quick-share-link').addEventListener('click', copyActiveShareLink);
+      document.getElementById('btn-copy-share-doer').addEventListener('click', copyActiveShareLink);
+      document.getElementById('giver-quick-share-link').addEventListener('click', copyActiveShareLink);
+      document.getElementById('btn-giver-copy-share').addEventListener('click', copyActiveShareLink);
+      document.getElementById('pub-btn-copy').addEventListener('click', copyActiveShareLink);
+
+      document.getElementById('btn-preview-public-doer').addEventListener('click', () => {
+        const proj = getActiveProject();
+        openPublicBriefView(proj.shareSlug);
+      });
+      document.getElementById('pub-btn-back').addEventListener('click', () => {
+        if (window.location.hash.startsWith('#/b/')) history.replaceState(null, '', window.location.pathname);
+        if (state.session && state.session.role) openPortal(state.session.role, state.session.email);
+        else openPortal(null, '');
+      });
+
+      document.getElementById('doer-quick-pdf').addEventListener('click', () => exportClientPDF(getActiveProject()));
+      document.getElementById('btn-export-pdf-doer').addEventListener('click', () => exportClientPDF(getActiveProject()));
+      document.getElementById('btn-diff-export-pdf').addEventListener('click', () => exportClientPDF(getActiveProject()));
+      document.getElementById('giver-quick-pdf').addEventListener('click', () => exportClientPDF(getActiveProject()));
+      document.getElementById('btn-giver-download-pdf').addEventListener('click', () => exportClientPDF(getActiveProject()));
+      document.getElementById('btn-giver-diff-pdf').addEventListener('click', () => exportClientPDF(getActiveProject()));
+      document.getElementById('pub-btn-pdf').addEventListener('click', () => exportClientPDF(getActiveProject()));
+
+      document.getElementById('btn-open-diff-from-brief').addEventListener('click', () => setDoerPage('diff'));
+
+      // DB Export / Import / Reset
+      function exportDatabaseFile() {
+        downloadFile('briefready-database.json', JSON.stringify(state.db, null, 2), 'application/json');
+        showToast('Database saved as briefready-database.json', 'success');
+      }
+      document.getElementById('btn-export-db-doer').addEventListener('click', exportDatabaseFile);
+      document.getElementById('giver-quick-export-db').addEventListener('click', exportDatabaseFile);
+
+      document.getElementById('input-import-db-doer').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.projects)) throw new Error('Invalid DB');
+            parsed.projects = parsed.projects.map(normalizeProject);
+            state.db = parsed; state.activeProjectId = state.db.projects[0].id;
+            saveDB(); syncProjectSelectors(); renderDoerActivePage();
+            showToast('Database imported successfully!', 'success');
+          } catch (_) { showToast('Invalid JSON database file.', 'amber'); }
+        };
+        reader.readAsText(file);
+      });
+
+      function resetAllDB() {
+        state.db = buildDefaultDB(); state.activeProjectId = state.db.projects[0].id;
+        saveDB(); syncProjectSelectors();
+        if (state.role === 'doer') renderDoerActivePage();
+        if (state.role === 'giver') renderGiverActivePage();
+        showToast('Database reset to fresh defaults.', 'success');
+      }
+      document.getElementById('btn-reset-demo-login').addEventListener('click', resetAllDB);
+      document.getElementById('btn-reset-db-doer').addEventListener('click', resetAllDB);
+
+      document.getElementById('form-api-config').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        state.apiBase = document.getElementById('input-api-base').value.trim().replace(/\/+$/, '');
+        safeLocalSet(API_BASE_KEY, state.apiBase);
+        const gk = document.getElementById('input-gemini-key').value.trim();
+        if (gk) {
+          state.geminiKey = gk;
+          safeSessionSet(GEMINI_KEY_STORE, gk);
+        }
+        await checkBackendHealth();
+        renderDoerActivePage();
+        showToast(state.apiOnline ? 'Connected to FastAPI backend!' : 'Backend unreachable — using fallback mode.', state.apiOnline ? 'success' : 'amber');
+      });
+
+      document.getElementById('btn-copy-plain').addEventListener('click', () => copyToClipboard(formatBriefText(getActiveProject(), false), 'Plain Text Brief'));
+      document.getElementById('btn-copy-md').addEventListener('click', () => copyToClipboard(formatBriefText(getActiveProject(), true), 'Markdown Brief'));
+      document.getElementById('btn-download-md').addEventListener('click', () => {
+        const p = getActiveProject();
+        downloadFile(`${p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-brief.md`, formatBriefText(p, true), 'text/markdown');
+        showToast('Brief saved as .md file!', 'success');
+      });
+      document.getElementById('btn-giver-download-md').addEventListener('click', () => {
+        const p = getActiveProject();
+        downloadFile(`${p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-approved.md`, formatBriefText(p, true), 'text/markdown');
+        showToast('Approved brief downloaded (.md)!', 'success');
+      });
+
+      document.getElementById('form-giver-submit').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('giver-req-title').value.trim();
+        const budget = document.getElementById('giver-req-budget').value.trim();
+        let text = document.getElementById('giver-req-text').value.trim();
+        if (budget && !text.toLowerCase().includes(budget.toLowerCase())) text += ` Budget: ${budget}.`;
+
+        let np = null;
+        if (state.apiOnline) {
+          try {
+            const res = await apiFetch('/api/v1/analyze', {
+              method: 'POST',
+              body: JSON.stringify({ raw_text: text, ephemeral_mode: true, title, project_type: 'Website', client_email: state.email || 'client@startup.in', save_to_db: true })
+            }, 15000);
+            if (res && res.brief) np = normalizeProject(res.brief);
+          } catch (_) {}
+        }
+        if (!np) {
+          const analysis = localAnalyzeRequest(text, true);
+          np = normalizeProject({ id: 'proj_' + Date.now(), title, type: 'Website', clientEmail: state.email || 'client@startup.in', createdAt: 'Just now', status: 'Awaiting Audit', analysis });
+        }
+        state.db.projects.unshift(np); state.activeProjectId = np.id;
+        logEvent(`Job Giver submitted "${title}" (synced to Job Doer Inbox).`);
+        saveDB(); document.getElementById('form-giver-submit').reset();
+        showToast('Request submitted & synced live to Job Doer!', 'success');
+        setGiverPage('projects');
+      });
+
+      document.getElementById('form-giver-support').addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.getElementById('form-giver-support').reset();
+        showToast('Protected inquiry logged — our team will respond via +91 9087444192 or email.', 'success');
+      });
+
+      document.querySelectorAll('.social-icon-btn').forEach((btn) => {
+        btn.addEventListener('click', () => showToast(`${btn.dataset.platform} profile link — contact protected (no personal ID exposed).`, 'info'));
+      });
+
+      async function bootApp() {
+        runSplashLoader();
+        await checkBackendHealth();
+
+        // Check /b/{slug}, ?b={slug}, or #/b/{slug} read-only link first
+        const pathMatch = window.location.pathname.match(/\/b\/([a-zA-Z0-9_-]+)/);
+        const hashMatch = window.location.hash.match(/#\/b\/([a-zA-Z0-9_-]+)/);
+        const querySlug = new URLSearchParams(window.location.search).get('b');
+        const targetSlug = (pathMatch && pathMatch[1]) || (hashMatch && hashMatch[1]) || querySlug;
+        if (targetSlug) {
+          await openPublicBriefView(targetSlug);
+          return;
+        }
+
+        // Restore persistent user session across browser reloads
+        try {
+          const rawSess = safeLocalGet(SESSION_KEY);
+          if (rawSess) {
+            const parsedSess = JSON.parse(rawSess);
+            if (parsedSess && parsedSess.role && parsedSess.email) {
+              state.session = parsedSess;
+              if (state.apiOnline && parsedSess.token && !parsedSess.token.startsWith('local-')) {
+                try {
+                  const verified = await apiFetch('/api/v1/auth/me', { method: 'GET' }, 2500);
+                  state.session = verified;
+                } catch (_) {}
+              }
+              openPortal(state.session.role, state.session.email);
+            }
+          }
+        } catch (_) {}
+
+        // Background cross-device sync poll every 6s when online
+        setInterval(() => {
+          if (state.apiOnline && state.role) pullFromBackend();
+        }, 6000);
+      }
+
+      window.addEventListener('load', bootApp);
+    })();
+  </script>
+</body>
+</html>
